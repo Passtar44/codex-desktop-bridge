@@ -218,7 +218,7 @@ const state = {
   lastStreamSig: "",
 };
 
-const app = new App({ name: "Codex Desktop Bridge", version: "2.2.0" }, {});
+const app = new App({ name: "Codex Desktop Bridge", version: "2.2.2" }, {});
 
 function t(k) {
   return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
@@ -953,6 +953,7 @@ async function refreshSnapshot(forceQuota = false) {
     showToast(err.message);
   } finally {
     state.polling = false;
+    if (pollStarted) scheduleNextPoll();
   }
 }
 
@@ -983,6 +984,37 @@ app.ontoolresult = (result) => {
 };
 app.onhostcontextchanged = (ctx) => applyHostTheme(ctx);
 
+const POLL_ACTIVE_MS = 2500;
+const POLL_IDLE_MS = 10000;
+let pollTimer = null;
+let pollStarted = false;
+
+function isPanelActive() {
+  const st = state.threadDetail?.status;
+  if (st === "running" || st === "queued") return true;
+  return Boolean((state.snapshot?.threads || []).some((th) => (th.queued_count || 0) > 0));
+}
+
+function scheduleNextPoll() {
+  if (pollTimer) clearTimeout(pollTimer);
+  const delay = isPanelActive() ? POLL_ACTIVE_MS : POLL_IDLE_MS;
+  pollTimer = setTimeout(async () => {
+    try {
+      if (!document.hidden && !state.busy && !state.modal) {
+        await refreshSnapshot(false);
+      }
+    } finally {
+      scheduleNextPoll();
+    }
+  }, delay);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && pollStarted && !isDemo && !state.busy && !state.modal) {
+    refreshSnapshot(false);
+  }
+});
+
 async function boot() {
   document.documentElement.setAttribute("data-theme", state.theme);
   buildSkeleton();
@@ -992,9 +1024,8 @@ async function boot() {
     await app.connect();
     applyHostTheme(app.getHostContext());
     if (!state.snapshot) await refreshSnapshot(false);
-    setInterval(() => {
-      if (!document.hidden && !state.busy && !state.modal) refreshSnapshot(false);
-    }, 3500);
+    pollStarted = true;
+    scheduleNextPoll();
   } catch (err) {
     showToast(err.message || String(err));
   }

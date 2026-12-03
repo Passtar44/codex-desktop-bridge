@@ -18,5 +18,6 @@
 
 ## 选轨与安全原则
 - **默认分工**：纯代码实现/重构/单测优先走**轨道一（CLI 编码轨）**；当用户要求“发到 Codex 桌面端”“打开桌面端项目”“读取/续聊已有桌面端对话”“新建桌面端对话”“切换 Codex 模型/Plan/Goal/Skill”“查 5 小时/周额度”或需要用到**Codex 桌面端自带 Browser Use / 已有桌面端会话上下文**时，走**轨道二（桌面端 UI 轨）**；大任务规划前可先调用 `codex_desktop_get_quota` 看剩余额度。
+- **尽量不开侧栏面板**：轨道二的所有操作都会直接实时同步到本机 Codex 桌面端窗口。日常默认直接调用无界面 MCP 工具（`codex_desktop_get_quota` / `open_project` / `create_thread` / `configure_thread` / `set_goal` / `send_message` / `read_thread` 等），**不要主动调用 `codex_desktop_open_panel` 弹出右侧控制面板**，仅在用户明确要求打开面板时再调用。
 - **桌面端防误发**：往已有对话发消息前必须先查 `codex_desktop_list_threads` 确认目标 `thread_id`，**切勿擅自向用户无关的项目对话发送消息**；需要全新会话时可直接用 `codex_desktop_open_project` + `codex_desktop_create_thread` 在指定项目目录创建。
 - **结果核验**：汇报前核对 `codex_desktop_read_thread` 的实际终态与交付产物。

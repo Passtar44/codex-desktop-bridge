@@ -22,7 +22,7 @@ import sys
 import time
 from typing import Any
 
-SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.2.1"}
+SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.2.2"}
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 PANEL_URI = "ui://codex-desktop/panel.html"
 MIME_MCP_APP = "text/html;profile=mcp-app"
@@ -51,9 +51,9 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "codex_desktop_open_panel",
         "description": (
-            "Open the interactive Codex Desktop control panel in the Antigravity side pane or sidebar "
-            "showing live 5h/weekly quotas, desktop projects, conversations, model/Plan/Goal controls, "
-            "and a direct message composer."
+            "Open the optional interactive Codex Desktop control panel in the Antigravity side pane or sidebar "
+            "(opt-in: only call when the user explicitly asks to open the panel; normal actions sync directly to "
+            "the native Codex Desktop app without needing this panel)."
         ),
         "inputSchema": {
             "type": "object",
@@ -606,6 +606,41 @@ def _parse_rollout(lines: list[str], *, max_chars: int = 12000) -> dict[str, Any
         "last_user_message": last_user,
         "last_assistant_reply": last_assistant,
     }
+
+
+_ROLLOUT_PARSE_CACHE: dict[tuple[str, int, int, int], dict[str, Any]] = {}
+_ROLLOUT_CACHE_MAX_ENTRIES = 64
+
+
+def _resolve_rollout_file(rollout_path_str: str) -> Path | None:
+    if not rollout_path_str:
+        return None
+    path = Path(rollout_path_str)
+    if path.is_file():
+        return path
+    zst_path = Path(f"{rollout_path_str}.zst")
+    if zst_path.is_file():
+        return zst_path
+    return None
+
+
+def _parse_rollout_path(rollout_path_str: str, *, max_chars: int = 12000) -> dict[str, Any]:
+    actual = _resolve_rollout_file(rollout_path_str)
+    if actual is None:
+        return _parse_rollout([], max_chars=max_chars)
+    try:
+        st = actual.stat()
+        cache_key = (str(actual), st.st_mtime_ns, st.st_size, max_chars)
+    except OSError:
+        return _parse_rollout([], max_chars=max_chars)
+    cached = _ROLLOUT_PARSE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    parsed = _parse_rollout(_read_rollout_lines(str(actual)), max_chars=max_chars)
+    if len(_ROLLOUT_PARSE_CACHE) >= _ROLLOUT_CACHE_MAX_ENTRIES:
+        _ROLLOUT_PARSE_CACHE.pop(next(iter(_ROLLOUT_PARSE_CACHE)))
+    _ROLLOUT_PARSE_CACHE[cache_key] = parsed
+    return parsed
 
 
 class AppServerSession:
@@ -1193,8 +1228,7 @@ def tool_read_thread(args: dict[str, Any]) -> dict[str, Any]:
     if not row:
         return {"error": f"Thread not found in state DB: {thread_id}"}
 
-    lines = _read_rollout_lines(str(row.get("rollout_path") or ""))
-    parsed = _parse_rollout(lines, max_chars=max_chars)
+    parsed = _parse_rollout_path(str(row.get("rollout_path") or ""), max_chars=max_chars)
     queued_count = _queued_counts_by_thread().get(thread_id, 0)
     if queued_count > 0:
         status = "queued"
@@ -1297,7 +1331,7 @@ def tool_send_message(args: dict[str, Any]) -> dict[str, Any]:
         raise RuntimeError("Could not find official `codex` CLI binary.")
 
     rollout_path = str(row.get("rollout_path") or "")
-    baseline = _parse_rollout(_read_rollout_lines(rollout_path))
+    baseline = _parse_rollout_path(rollout_path)
     baseline_ended = baseline["turn_ended_count"]
     baseline_msg_count = len(baseline["messages"])
 
@@ -1335,7 +1369,7 @@ def tool_send_message(args: dict[str, Any]) -> dict[str, Any]:
     while time.monotonic() < deadline:
         time.sleep(1.0)
         cur_row = _get_thread_row(thread_id) or row
-        cur = _parse_rollout(_read_rollout_lines(str(cur_row.get("rollout_path") or rollout_path)))
+        cur = _parse_rollout_path(str(cur_row.get("rollout_path") or rollout_path))
         queued_now = _queued_counts_by_thread().get(thread_id, 0)
         if cur["turn_ended_count"] > baseline_ended and queued_now == 0:
             new_msgs = cur["messages"][baseline_msg_count:]
@@ -1363,11 +1397,14 @@ def _read_panel_html() -> str:
     return path.read_text(encoding="utf-8")
 
 
+SNAPSHOT_CACHE_TTL_SECONDS = 120.0
+
+
 def tool_app_snapshot(args: dict[str, Any]) -> dict[str, Any]:
     force_quota = bool(args.get("force_quota", False))
     limit = max(1, min(100, int(args.get("limit") or 40)))
     now = time.monotonic()
-    stale = force_quota or (now - float(_SNAPSHOT_CACHE.get("ts") or 0.0) > 30.0)
+    stale = force_quota or (now - float(_SNAPSHOT_CACHE.get("ts") or 0.0) > SNAPSHOT_CACHE_TTL_SECONDS)
 
     health = tool_health({})
     threads_res = tool_list_threads({"limit": limit})

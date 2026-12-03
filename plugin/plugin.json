@@ -1,7 +1,7 @@
 {
   "name": "codex-desktop-bridge",
   "displayName": "Codex Desktop Bridge",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Control local Codex Desktop via official `codex queue` and `codex app-server`: open/list projects, create/read/continue desktop chats, switch models/effort/Plan mode, invoke Skills, manage Goals, and check 5h/weekly quotas.",
   "logo": "assets/logo.svg",
   "repository": "https://github.com/Passtar44/codex-desktop-bridge",

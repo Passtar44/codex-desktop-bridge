@@ -25,5 +25,7 @@ Use the `codex-desktop-bridge_desktop` MCP server whenever the user wants to:
    - New chat inside a project: call `codex_desktop_create_thread(cwd=..., prompt=..., name=..., model=..., effort=..., mode=..., skills=..., goal_objective=...)`. By default `ensure_project=true` binds the thread to the matching project (or opens one).
 4. **Live Desktop UI execution (Browser Use / Computer Use):**
    Use `codex_desktop_send_message(..., delivery="queue", wait_seconds=...)`. Set `wait_seconds` to `45`–`90` for short tasks, or `0` for long tasks and follow up later with `codex_desktop_read_thread`.
-5. **Scope boundary:**
+5. **Keep the side-pane panel opt-in:**
+   Every action syncs directly to the user's native Codex Desktop window. Prefer calling headless tools directly (`codex_desktop_get_quota`, `codex_desktop_open_project`, `codex_desktop_create_thread`, `codex_desktop_send_message`, `codex_desktop_read_thread`, etc.) and do **not** proactively call `codex_desktop_open_panel` unless the user explicitly asks to open the side panel.
+6. **Scope boundary:**
    Only Codex mode is controllable via official local CLI/app-server protocols; the separate ChatGPT web Chat tab inside the app is not exposed by `codex app-server`.

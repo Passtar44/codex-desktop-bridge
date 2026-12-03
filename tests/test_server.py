@@ -158,6 +158,18 @@ class TestCodexDesktopBridge(unittest.TestCase):
         self.assertFalse(parsed2["in_turn"])
         self.assertEqual(parsed2["last_turn_outcome"], "aborted")
 
+    def test_rollout_cache_hits_and_invalidates_on_change(self) -> None:
+        server._ROLLOUT_PARSE_CACHE.clear()
+        rp = str(self.rollout)
+        first = server._parse_rollout_path(rp)
+        second = server._parse_rollout_path(rp)
+        self.assertIs(first, second)
+        with self.rollout.open("a", encoding="utf-8") as f:
+            f.write("\n" + json.dumps({"type": "event_msg", "payload": {"type": "task_started"}}) + "\n")
+        third = server._parse_rollout_path(rp)
+        self.assertIsNot(first, third)
+        self.assertTrue(third["in_turn"])
+
     def test_mcp_stdio_handshake_and_ui_resource(self) -> None:
         env = dict(os.environ, CODEX_HOME=str(self.codex_home))
         proc = subprocess.Popen(
