@@ -138,6 +138,26 @@ class TestCodexDesktopBridge(unittest.TestCase):
         self.assertEqual(res["recent_messages"][0]["role"], "user")
         self.assertEqual(res["recent_messages"][0]["text"], "hello desktop")
 
+    def test_turn_aborted_does_not_stick_running(self) -> None:
+        aborted_lines = [
+            json.dumps({"type": "event_msg", "payload": {"type": "task_started"}}),
+            json.dumps({"type": "event_msg", "payload": {"type": "turn_aborted"}}),
+            json.dumps({"type": "event_msg", "payload": {"type": "task_started"}}),
+            json.dumps({"type": "event_msg", "payload": {"type": "task_complete"}}),
+        ]
+        parsed = server._parse_rollout(aborted_lines)
+        self.assertFalse(parsed["in_turn"])
+        self.assertEqual(parsed["last_turn_outcome"], "completed")
+        self.assertEqual(parsed["turn_aborted_count"], 1)
+
+        aborted_tail = [
+            json.dumps({"type": "event_msg", "payload": {"type": "task_started"}}),
+            json.dumps({"type": "event_msg", "payload": {"type": "turn_aborted"}}),
+        ]
+        parsed2 = server._parse_rollout(aborted_tail)
+        self.assertFalse(parsed2["in_turn"])
+        self.assertEqual(parsed2["last_turn_outcome"], "aborted")
+
     def test_mcp_stdio_handshake_and_ui_resource(self) -> None:
         env = dict(os.environ, CODEX_HOME=str(self.codex_home))
         proc = subprocess.Popen(

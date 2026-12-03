@@ -22,7 +22,7 @@ import sys
 import time
 from typing import Any
 
-SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.2.0"}
+SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.2.1"}
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 PANEL_URI = "ui://codex-desktop/panel.html"
 MIME_MCP_APP = "text/html;profile=mcp-app"
@@ -477,19 +477,48 @@ def _get_goal_from_db(thread_id: str) -> dict[str, Any] | None:
         return None
 
 
+MAX_ROLLOUT_PLAIN_BYTES = 50 * 1024 * 1024
+MAX_ROLLOUT_ZST_BYTES = 100 * 1024 * 1024
+
+
+def _decompress_zst_lines(zst_path: Path) -> list[str]:
+    try:
+        if zst_path.stat().st_size > MAX_ROLLOUT_ZST_BYTES:
+            return []
+        p = subprocess.run(
+            ["zstd", "-dc", str(zst_path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+            check=False,
+        )
+        return p.stdout.splitlines() if p.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
 def _read_rollout_lines(rollout_path_str: str) -> list[str]:
     if not rollout_path_str:
         return []
     path = Path(rollout_path_str)
     if path.is_file():
         if path.suffix == ".zst":
-            p = subprocess.run(["zstd", "-dc", str(path)], capture_output=True, text=True, timeout=15, check=False)
-            return p.stdout.splitlines() if p.returncode == 0 else []
-        return path.read_text(encoding="utf-8", errors="replace").splitlines()
+            return _decompress_zst_lines(path)
+        try:
+            size = path.stat().st_size
+            if size > MAX_ROLLOUT_PLAIN_BYTES:
+                with path.open("rb") as f:
+                    f.seek(size - MAX_ROLLOUT_PLAIN_BYTES)
+                    f.readline()  # discard partial first line
+                    return f.read().decode("utf-8", errors="replace").splitlines()
+            return path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return []
     zst_path = Path(f"{rollout_path_str}.zst")
     if zst_path.is_file():
-        p = subprocess.run(["zstd", "-dc", str(zst_path)], capture_output=True, text=True, timeout=15, check=False)
-        return p.stdout.splitlines() if p.returncode == 0 else []
+        return _decompress_zst_lines(zst_path)
     return []
 
 
@@ -519,10 +548,17 @@ def _extract_message_text(payload: dict[str, Any]) -> tuple[str | None, str]:
     return (inferred_role, "\n".join(texts).strip())
 
 
+TERMINAL_TURN_EVENTS = frozenset({"task_complete", "turn_aborted", "turn_failed", "task_failed", "turn_cancelled"})
+
+
 def _parse_rollout(lines: list[str], *, max_chars: int = 12000) -> dict[str, Any]:
     messages: list[dict[str, Any]] = []
     task_started = 0
     task_complete = 0
+    turn_aborted = 0
+    turn_ended = 0
+    in_turn = False
+    last_turn_outcome = "idle"
     last_event_type = ""
     for idx, line in enumerate(lines, 1):
         if not line.strip():
@@ -538,8 +574,17 @@ def _parse_rollout(lines: list[str], *, max_chars: int = 12000) -> dict[str, Any
             last_event_type = ptype
             if ptype == "task_started":
                 task_started += 1
-            elif ptype == "task_complete":
-                task_complete += 1
+                in_turn = True
+                last_turn_outcome = "running"
+            elif ptype in TERMINAL_TURN_EVENTS:
+                in_turn = False
+                turn_ended += 1
+                if ptype == "task_complete":
+                    task_complete += 1
+                    last_turn_outcome = "completed"
+                else:
+                    turn_aborted += 1
+                    last_turn_outcome = "aborted"
         elif ev_type == "response_item" and isinstance(payload, dict) and payload.get("type") == "message":
             role, text = _extract_message_text(payload)
             if role in ("user", "assistant") and text:
@@ -552,6 +597,10 @@ def _parse_rollout(lines: list[str], *, max_chars: int = 12000) -> dict[str, Any
         "line_count": len(lines),
         "task_started_count": task_started,
         "task_complete_count": task_complete,
+        "turn_aborted_count": turn_aborted,
+        "turn_ended_count": turn_ended,
+        "in_turn": in_turn,
+        "last_turn_outcome": last_turn_outcome,
         "last_event_type": last_event_type,
         "messages": messages,
         "last_user_message": last_user,
@@ -1149,7 +1198,7 @@ def tool_read_thread(args: dict[str, Any]) -> dict[str, Any]:
     queued_count = _queued_counts_by_thread().get(thread_id, 0)
     if queued_count > 0:
         status = "queued"
-    elif parsed["task_started_count"] > parsed["task_complete_count"]:
+    elif parsed["in_turn"]:
         status = "running"
     else:
         status = "idle"
@@ -1166,9 +1215,11 @@ def tool_read_thread(args: dict[str, Any]) -> dict[str, Any]:
         "updated_at": _fmt_ts(row.get("updated_at")),
         "desktop_running": desktop_running,
         "status": status,
+        "last_turn_outcome": parsed["last_turn_outcome"],
         "queued_count": queued_count,
         "task_started_count": parsed["task_started_count"],
         "task_complete_count": parsed["task_complete_count"],
+        "turn_aborted_count": parsed["turn_aborted_count"],
         "goal": _get_goal_from_db(thread_id),
         "last_assistant_reply": parsed["last_assistant_reply"],
         "recent_messages": parsed["messages"][-(last_turns * 2):],
@@ -1247,7 +1298,7 @@ def tool_send_message(args: dict[str, Any]) -> dict[str, Any]:
 
     rollout_path = str(row.get("rollout_path") or "")
     baseline = _parse_rollout(_read_rollout_lines(rollout_path))
-    baseline_complete = baseline["task_complete_count"]
+    baseline_ended = baseline["turn_ended_count"]
     baseline_msg_count = len(baseline["messages"])
 
     cmd = [codex_bin, "queue", "--thread", thread_id, "--message", effective_msg, "--resume"]
@@ -1286,17 +1337,17 @@ def tool_send_message(args: dict[str, Any]) -> dict[str, Any]:
         cur_row = _get_thread_row(thread_id) or row
         cur = _parse_rollout(_read_rollout_lines(str(cur_row.get("rollout_path") or rollout_path)))
         queued_now = _queued_counts_by_thread().get(thread_id, 0)
-        if cur["task_complete_count"] > baseline_complete and queued_now == 0:
+        if cur["turn_ended_count"] > baseline_ended and queued_now == 0:
             new_msgs = cur["messages"][baseline_msg_count:]
             new_reply = next((x["text"] for x in reversed(new_msgs) if x["role"] == "assistant"), cur["last_assistant_reply"])
             result.update({
-                "status": "completed",
+                "status": cur["last_turn_outcome"],
                 "elapsed_sec": round(time.monotonic() - t0, 1),
                 "reply": new_reply,
                 "task_complete_count": cur["task_complete_count"],
             })
             return result
-        if queued_now == 0 and cur["task_started_count"] > cur["task_complete_count"]:
+        if queued_now == 0 and cur["in_turn"]:
             result["status"] = "running"
 
     result["elapsed_sec"] = round(time.monotonic() - t0, 1)
