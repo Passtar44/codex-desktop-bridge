@@ -1,0 +1,180 @@
+"""Unit tests for codex-desktop-bridge MCP server (isolated from real ~/.codex)."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PLUGIN_DIR = REPO_ROOT / "plugin"
+sys.path.insert(0, str(PLUGIN_DIR))
+
+import server  # noqa: E402
+
+
+class TestCodexDesktopBridge(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.codex_home = Path(self.tmp.name)
+        self.orig_env = os.environ.get("CODEX_HOME")
+        os.environ["CODEX_HOME"] = str(self.codex_home)
+
+        self.rollout = self.codex_home / "rollout-test.jsonl"
+        self.rollout.write_text(
+            "\n".join(
+                [
+                    json.dumps({"type": "event_msg", "payload": {"type": "task_started"}}),
+                    json.dumps({
+                        "type": "response_item",
+                        "payload": {
+                            "type": "message",
+                            "content": [{"type": "input_text", "text": "<codex_apps_client_time_context>ignore</codex_apps_client_time_context>"}],
+                        },
+                    }),
+                    json.dumps({
+                        "type": "response_item",
+                        "payload": {
+                            "type": "message",
+                            "content": [{"type": "input_text", "text": "hello desktop"}],
+                        },
+                    }),
+                    json.dumps({
+                        "type": "response_item",
+                        "payload": {
+                            "type": "message",
+                            "content": [{"type": "output_text", "text": "hello from codex desktop"}],
+                        },
+                    }),
+                    json.dumps({"type": "event_msg", "payload": {"type": "task_complete"}}),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        db_path = self.codex_home / "state_5.sqlite"
+        with sqlite3.connect(db_path) as con:
+            con.execute(
+                """
+                CREATE TABLE threads (
+                    id TEXT PRIMARY KEY,
+                    rollout_path TEXT,
+                    title TEXT,
+                    name TEXT,
+                    source TEXT,
+                    cwd TEXT,
+                    model TEXT,
+                    reasoning_effort TEXT,
+                    archived INTEGER,
+                    created_at INTEGER,
+                    updated_at INTEGER,
+                    tokens_used INTEGER,
+                    project_id TEXT
+                )
+                """
+            )
+            con.execute(
+                "INSERT INTO threads VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "thread-1",
+                    str(self.rollout),
+                    "hello desktop",
+                    "Test Chat",
+                    "vscode",
+                    "/tmp/demo-project",
+                    "gpt-6.1-terra",
+                    "high",
+                    0,
+                    1700000000,
+                    1700000100,
+                    1234,
+                    "proj-1",
+                ),
+            )
+            con.execute(
+                "INSERT INTO threads VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "thread-exec",
+                    "",
+                    "cli task",
+                    None,
+                    "exec",
+                    "/tmp/demo-project",
+                    "gpt-6.1-terra",
+                    "low",
+                    0,
+                    1700000000,
+                    1700000200,
+                    50,
+                    None,
+                ),
+            )
+
+    def tearDown(self) -> None:
+        if self.orig_env is None:
+            os.environ.pop("CODEX_HOME", None)
+        else:
+            os.environ["CODEX_HOME"] = self.orig_env
+        self.tmp.cleanup()
+
+    def test_list_threads_filters_only_desktop_vscode(self) -> None:
+        res = server.tool_list_threads({"limit": 10})
+        self.assertEqual(res["count"], 1)
+        self.assertEqual(res["threads"][0]["thread_id"], "thread-1")
+        self.assertEqual(res["threads"][0]["project_id"], "proj-1")
+        self.assertEqual(res["threads"][0]["title"], "Test Chat")
+
+    def test_read_thread_skips_injected_time_context(self) -> None:
+        res = server.tool_read_thread({"thread_id": "thread-1", "last_turns": 2})
+        self.assertEqual(res["status"], "idle")
+        self.assertEqual(res["last_assistant_reply"], "hello from codex desktop")
+        self.assertEqual(len(res["recent_messages"]), 2)
+        self.assertEqual(res["recent_messages"][0]["role"], "user")
+        self.assertEqual(res["recent_messages"][0]["text"], "hello desktop")
+
+    def test_mcp_stdio_handshake_and_ui_resource(self) -> None:
+        env = dict(os.environ, CODEX_HOME=str(self.codex_home))
+        proc = subprocess.Popen(
+            [sys.executable, str(PLUGIN_DIR / "server.py")],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+        )
+        assert proc.stdin and proc.stdout
+
+        def rpc(rid: int | None, method: str, params: dict | None = None) -> dict | None:
+            obj = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+            if rid is not None:
+                obj["id"] = rid
+            proc.stdin.write(json.dumps(obj) + "\n")
+            proc.stdin.flush()
+            return json.loads(proc.stdout.readline()) if rid is not None else None
+
+        init = rpc(1, "initialize", {"protocolVersion": "2025-03-26", "capabilities": {}})
+        self.assertIn("resources", init["result"]["capabilities"])
+        rpc(None, "notifications/initialized", {})
+        tools_res = rpc(2, "tools/list", {})
+        names = [t["name"] for t in tools_res["result"]["tools"]]
+        self.assertIn("codex_desktop_open_panel", names)
+        self.assertIn("codex_desktop_get_quota", names)
+        self.assertIn("codex_desktop_open_project", names)
+
+        res_read = rpc(3, "resources/read", {"uri": "ui://codex-desktop/panel.html"})
+        contents = res_read["result"]["contents"]
+        self.assertEqual(contents[0]["mimeType"], "text/html;profile=mcp-app")
+        self.assertIn("<!doctype html>", contents[0]["text"].lower())
+
+        proc.stdin.close()
+        proc.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    unittest.main()

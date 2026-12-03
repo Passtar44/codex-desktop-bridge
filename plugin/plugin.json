@@ -1,0 +1,13 @@
+{
+  "name": "codex-desktop-bridge",
+  "displayName": "Codex Desktop Bridge",
+  "version": "2.1.0",
+  "description": "Control local Codex Desktop via official `codex queue` and `codex app-server`: open/list projects, create/read/continue desktop chats, switch models/effort/Plan mode, invoke Skills, manage Goals, and check 5h/weekly quotas.",
+  "logo": "assets/logo.svg",
+  "repository": "https://github.com/Passtar44/codex-desktop-bridge",
+  "suggestedPrompts": [
+    "查一下我 Codex 现在的 5 小时额度和周额度还剩多少",
+    "列出我 Codex 桌面端里的项目，或者打开一个新项目并在里面建对话",
+    "读取我 Codex 桌面端已有对话并发送带 Browser Use 的任务"
+  ]
+}
