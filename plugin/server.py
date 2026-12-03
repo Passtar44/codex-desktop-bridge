@@ -22,7 +22,7 @@ import sys
 import time
 from typing import Any
 
-SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.1.0"}
+SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.2.0"}
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 PANEL_URI = "ui://codex-desktop/panel.html"
 MIME_MCP_APP = "text/html;profile=mcp-app"

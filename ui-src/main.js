@@ -6,117 +6,222 @@ import {
 
 const I18N = {
   zh: {
-    title: "Codex Desktop",
+    brandSub: "桌面端实时桥接",
     running: "桌面端运行中",
-    stopped: "桌面端未运行",
-    refresh: "刷新",
-    fiveHour: "5 小时额度",
-    weekly: "7 天周额度",
-    remaining: "剩余",
-    used: "已用",
+    stopped: "桌面端未启动",
+    syncing: "实时同步",
+    search: "搜索项目或对话...",
+    quotaTitle: "官方 Codex 额度",
+    fiveHour: "5 小时窗口",
+    weekly: "7 天周窗口",
+    left: "剩余",
     resetIn: "重置",
-    projects: "桌面端项目",
-    allProjects: "全部项目",
-    openProject: "+ 打开项目",
-    newChat: "+ 新建对话",
-    searchPlaceholder: "搜索桌面端对话标题 / 路径...",
-    noThreads: "当前筛选下暂无 Codex 桌面端对话",
+    openProj: "打开项目",
+    newChat: "新建对话",
+    otherChats: "其他桌面端对话",
+    noMatch: "未找到匹配的桌面端对话",
+    pickHint: "在左侧选择一个 Codex 桌面端对话，或点击右上角新建对话。",
     queued: "排队中",
-    active: "运行中",
+    active: "执行中",
     idle: "空闲",
-    back: "收起详情",
-    model: "模型",
-    effort: "思考强度",
-    mode: "模式",
-    tier: "速度",
-    applyConfig: "应用设置",
     goal: "Goal",
     noGoal: "未设置 Goal",
     setGoal: "设置 Goal",
+    editGoal: "修改",
     clearGoal: "清除",
-    skillOpt: "附带 Skill（可选）",
-    noSkill: "不使用 Skill",
-    sendPlaceholder: "直接发消息到这条 Codex 桌面端对话（将唤醒桌面端执行，支持 Browser Use / Computer Use）...",
-    sendBtn: "发送到 Codex 桌面端",
-    creating: "创建中...",
+    noSkill: "无 Skill",
+    deliveryQueue: "桌面端队列 (Browser/CUA)",
+    deliveryApp: "App-Server 直连",
+    placeholder: "发消息给这条 Codex 桌面端对话（Ctrl+Enter 发送，支持 Browser Use / Computer Use）...",
+    send: "发送到桌面端",
     sending: "发送中...",
+    runningNote: "Codex 桌面端正在处理任务...",
+    queuedNote: "消息已入队，等待 Codex 桌面端接管...",
+    turnBadge: (n) => `第 ${n} 轮`,
+    modalOpenTitle: "在 Codex 桌面端打开项目",
+    modalNewTitle: "新建 Codex 桌面端对话",
     dirLabel: "项目目录绝对路径",
-    projNameLabel: "项目显示名（可选）",
-    chatNameLabel: "对话名称（可选）",
-    promptLabel: "首条指令",
+    projNameLabel: "项目名称（可选）",
+    chatNameLabel: "对话标题（可选）",
+    modelLabel: "模型",
+    effortLabel: "思考强度",
+    modeLabel: "协作模式",
+    skillLabel: "附带 Skill（可选）",
     goalLabel: "Goal 目标（可选）",
-    createBtn: "创建桌面端对话",
+    promptLabel: "首条指令",
     cancel: "取消",
-    openBtn: "打开/登记项目",
-    loading: "正在连接 Codex Desktop Bridge...",
+    confirmOpen: "打开项目",
+    confirmCreate: "创建对话",
+    creating: "创建中...",
+    goalPrompt: "输入 Goal 目标描述",
+    save: "保存",
   },
   en: {
-    title: "Codex Desktop",
+    brandSub: "Live Desktop Bridge",
     running: "Desktop Running",
     stopped: "Desktop Stopped",
-    refresh: "Refresh",
+    syncing: "Live Sync",
+    search: "Search projects or chats...",
+    quotaTitle: "Official Codex Quota",
     fiveHour: "5-Hour Window",
     weekly: "7-Day Weekly",
-    remaining: "left",
-    used: "used",
+    left: "left",
     resetIn: "resets",
-    projects: "Desktop Projects",
-    allProjects: "All Projects",
-    openProject: "+ Open Project",
-    newChat: "+ New Chat",
-    searchPlaceholder: "Search desktop threads by title / path...",
-    noThreads: "No Codex Desktop threads match this filter",
+    openProj: "Open Project",
+    newChat: "New Chat",
+    otherChats: "Other Desktop Chats",
+    noMatch: "No matching Codex Desktop threads",
+    pickHint: "Select a Codex Desktop conversation from the sidebar, or start a new one.",
     queued: "Queued",
     active: "Running",
     idle: "Idle",
-    back: "Close",
-    model: "Model",
-    effort: "Effort",
-    mode: "Mode",
-    tier: "Speed",
-    applyConfig: "Apply",
     goal: "Goal",
     noGoal: "No Goal set",
     setGoal: "Set Goal",
+    editGoal: "Edit",
     clearGoal: "Clear",
-    skillOpt: "Attach Skill (optional)",
     noSkill: "No skill",
-    sendPlaceholder: "Send message directly to this Codex Desktop thread (runs visibly with Browser Use & Computer Use)...",
-    sendBtn: "Send to Codex Desktop",
-    creating: "Creating...",
+    deliveryQueue: "Desktop Queue (Browser/CUA)",
+    deliveryApp: "App-Server Direct",
+    placeholder: "Send a message to this Codex Desktop thread (Ctrl+Enter to send, supports Browser Use & Computer Use)...",
+    send: "Send to Desktop",
     sending: "Sending...",
+    runningNote: "Codex Desktop is working on this turn...",
+    queuedNote: "Queued for Codex Desktop pickup...",
+    turnBadge: (n) => `Turn ${n}`,
+    modalOpenTitle: "Open Project in Codex Desktop",
+    modalNewTitle: "New Codex Desktop Chat",
     dirLabel: "Absolute project directory path",
-    projNameLabel: "Project name (optional)",
+    projNameLabel: "Display name (optional)",
     chatNameLabel: "Chat title (optional)",
-    promptLabel: "Initial prompt",
+    modelLabel: "Model",
+    effortLabel: "Reasoning effort",
+    modeLabel: "Mode",
+    skillLabel: "Attach Skill (optional)",
     goalLabel: "Goal objective (optional)",
-    createBtn: "Create Desktop Chat",
+    promptLabel: "Initial prompt",
     cancel: "Cancel",
-    openBtn: "Open Project",
-    loading: "Connecting to Codex Desktop Bridge...",
+    confirmOpen: "Open Project",
+    confirmCreate: "Create Chat",
+    creating: "Creating...",
+    goalPrompt: "Enter Goal objective",
+    save: "Save",
   },
 };
 
+const SVG = {
+  star: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="url(#agG)"/><defs><linearGradient id="agG" x1="2" y1="2" x2="22" y2="22"><stop stop-color="#4285F4"/><stop offset="0.55" stop-color="#7B61FF"/><stop offset="1" stop-color="#10A37F"/></linearGradient></defs></svg>`,
+  codex: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 20h8M12 17v3M8 9l2.6 2L8 13M13 13h3.2"/></svg>`,
+  search: `<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
+  chev: `<svg class="proj-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4l4 4-4 4"/></svg>`,
+  folder: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>`,
+  menu: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
+  refresh: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`,
+  sun: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
+  moon: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>`,
+  bolt: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
+  plus: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+};
+
+const DEMO_SNAPSHOT = {
+  health: {
+    ok: true,
+    desktop_running: true,
+    codex_version: "codex-cli 0.173.0",
+    defaults: { model: "gpt-6.1-terra", reasoning_effort: "high", service_tier: "default" },
+  },
+  quota: {
+    plan_type: "plus",
+    five_hour_window: { used_percent: 42, remaining_percent: 58, resets_in: "3h 18m", resets_at: "19:45" },
+    weekly_window: { used_percent: 15, remaining_percent: 85, resets_in: "6d 8h", resets_at: "12-09" },
+  },
+  models: [
+    { id: "gpt-6.2-sol", display_name: "GPT-6.2-Sol" },
+    { id: "gpt-6.2-astra", display_name: "GPT-6.2-Astra" },
+    { id: "gpt-6.1-terra", display_name: "GPT-6.1-Terra" },
+  ],
+  skills: [
+    { name: "academic-ppt", path: "/skills/academic-ppt/SKILL.md" },
+    { name: "browser-check", path: "/skills/browser-check/SKILL.md" },
+  ],
+  projects: [
+    { project_id: "p1", name: "web-dashboard", roots: ["/workspace/web-dashboard"], thread_count: 2 },
+    { project_id: "p2", name: "research-notes", roots: ["/workspace/research-notes"], thread_count: 1 },
+  ],
+  threads: [
+    {
+      thread_id: "demo-1",
+      project_id: "p1",
+      title: "检查登录页键盘焦点与浏览器交互",
+      cwd: "/workspace/web-dashboard",
+      model: "gpt-6.2-astra",
+      reasoning_effort: "medium",
+      updated_at: "2026-12-03 16:28:10",
+      queued_count: 0,
+    },
+    {
+      thread_id: "demo-2",
+      project_id: "p1",
+      title: "修复暗色主题卡片边框对比度",
+      cwd: "/workspace/web-dashboard",
+      model: "gpt-6.1-terra",
+      reasoning_effort: "high",
+      updated_at: "2026-12-03 15:40:00",
+      queued_count: 0,
+    },
+    {
+      thread_id: "demo-3",
+      project_id: "p2",
+      title: "整理实验图表并验证引用格式",
+      cwd: "/workspace/research-notes",
+      model: "gpt-6.2-sol",
+      reasoning_effort: "high",
+      updated_at: "2026-12-03 11:12:00",
+      queued_count: 0,
+    },
+  ],
+};
+
+const DEMO_DETAIL = {
+  thread_id: "demo-1",
+  title: "检查登录页键盘焦点与浏览器交互",
+  cwd: "/workspace/web-dashboard",
+  model: "gpt-6.2-astra",
+  reasoning_effort: "medium",
+  status: "running",
+  queued_count: 0,
+  goal: { objective: "完成登录页无障碍键盘导航并在内置浏览器验证通过", status: "active" },
+  recent_messages: [
+    { role: "user", text: "请在 Codex 桌面端打开登录页，检查 Tab 焦点顺序，并修复焦点环不可见的问题。" },
+    { role: "assistant", text: "已在 `src/login.css` 补全 `:focus-visible` 暖铜色焦点环，并正在通过 Codex 内置浏览器验证键盘 Tab 跳转顺序。\n\n```css\n.login-btn:focus-visible {\n  outline: 2px solid #c96442;\n  outline-offset: 2px;\n}\n```" },
+  ],
+};
+
+const params = new URLSearchParams(location.search);
+const isDemo = params.get("demo") === "1";
+
 const state = {
   lang: (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en",
-  snapshot: null,
-  selectedProjectId: "",
+  theme: params.get("theme") === "dark" ? "dark" : "light",
+  snapshot: isDemo ? DEMO_SNAPSHOT : null,
+  selectedThreadId: isDemo ? "demo-1" : "",
+  threadDetail: isDemo ? DEMO_DETAIL : null,
   search: "",
-  selectedThreadId: "",
-  threadDetail: null,
-  showOpenProject: false,
-  showNewChat: false,
-  showGoalEditor: false,
+  drawerOpen: false,
+  mode: "default",
+  fast: false,
+  modal: "", // "", "openProject", "newChat", "goal"
   busy: false,
   polling: false,
   toast: "",
   toastTimer: null,
+  lastStreamSig: "",
 };
 
-const app = new App({ name: "Codex Desktop Bridge", version: "2.1.0" }, {});
+const app = new App({ name: "Codex Desktop Bridge", version: "2.2.0" }, {});
 
-function t(key) {
-  return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+function t(k) {
+  return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
 }
 
 function esc(s) {
@@ -127,650 +232,769 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
+function renderMarkdownLite(raw) {
+  const text = String(raw || "");
+  const parts = text.split(/(```[\s\S]*?```)/g);
+  return parts
+    .map((part) => {
+      if (part.startsWith("```") && part.endsWith("```")) {
+        const inner = part.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\n/, "");
+        return `<pre><code>${esc(inner)}</code></pre>`;
+      }
+      let safe = esc(part);
+      safe = safe.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+      safe = safe.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+      return safe
+        .split(/\n{2,}/)
+        .filter((p) => p.trim())
+        .map((p) => `<p>${p.replace(/\n/g, "<br/>")}</p>`)
+        .join("");
+    })
+    .join("");
+}
+
+function shortTime(ts) {
+  if (!ts) return "";
+  const m = String(ts).match(/(\d{2}-\d{2}\s+\d{2}:\d{2})|(\d{2}:\d{2})/);
+  return m ? m[0] : String(ts).slice(0, 16);
+}
+
 function showToast(msg) {
   state.toast = msg;
-  renderToast();
+  const host = document.getElementById("toast-host");
+  if (host) host.innerHTML = msg ? `<div class="toast">${esc(msg)}</div>` : "";
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => {
     state.toast = "";
-    renderToast();
-  }, 3200);
+    const h = document.getElementById("toast-host");
+    if (h) h.innerHTML = "";
+  }, 3000);
 }
 
-function parseToolResult(res) {
+function parseResult(res) {
   if (!res) return null;
-  if (res.structuredContent && typeof res.structuredContent === "object") {
-    return res.structuredContent;
-  }
+  if (res.structuredContent && typeof res.structuredContent === "object") return res.structuredContent;
   const txt = (res.content || []).find((c) => c.type === "text")?.text;
   if (!txt) return null;
-  try {
-    return JSON.parse(txt);
-  } catch {
-    return { raw: txt };
-  }
+  try { return JSON.parse(txt); } catch { return { raw: txt }; }
 }
 
 async function callTool(name, args = {}) {
-  const res = await app.callServerTool({ name, arguments: args });
-  const data = parseToolResult(res);
-  if (res?.isError) {
-    throw new Error((data && (data.raw || data.error)) || `Tool ${name} failed`);
+  if (isDemo) {
+    showToast(`Demo mode: ${name}`);
+    return null;
   }
+  const res = await app.callServerTool({ name, arguments: args });
+  const data = parseResult(res);
+  if (res?.isError) throw new Error((data && (data.raw || data.error)) || `${name} failed`);
   return data;
 }
 
-async function refreshSnapshot(forceQuota = false) {
-  if (state.polling) return;
-  state.polling = true;
-  try {
-    const data = await callTool("codex_desktop_app_snapshot", {
-      force_quota: forceQuota,
-      limit: 40,
-    });
-    if (data) {
-      state.snapshot = data;
-      if (state.selectedThreadId) {
-        const detail = await callTool("codex_desktop_read_thread", {
-          thread_id: state.selectedThreadId,
-          last_turns: 6,
-        });
-        state.threadDetail = detail;
-      }
-      render();
-    }
-  } catch (err) {
-    showToast(err.message || String(err));
-  } finally {
-    state.polling = false;
-  }
-}
-
-async function openThread(threadId) {
-  state.selectedThreadId = threadId;
-  state.showGoalEditor = false;
-  render();
-  try {
-    state.threadDetail = await callTool("codex_desktop_read_thread", {
-      thread_id: threadId,
-      last_turns: 6,
-    });
-    render();
-  } catch (err) {
-    showToast(err.message || String(err));
-  }
-}
-
-function barColorClass(used) {
-  if (typeof used !== "number") return "";
-  if (used >= 90) return "red";
-  if (used >= 70) return "amber";
-  return "";
-}
-
-function renderQuotaCard(label, win, extraBadge = "") {
-  if (!win) {
-    return `<div class="card"><div class="quota-head"><span class="quota-label">${esc(label)}</span></div><div class="quota-sub">--</div></div>`;
-  }
-  const rem = typeof win.remaining_percent === "number" ? win.remaining_percent : "--";
-  const used = typeof win.used_percent === "number" ? win.used_percent : 0;
-  return `
-    <div class="card">
-      <div class="quota-head">
-        <span class="quota-label">${esc(label)} ${extraBadge ? `<span class="badge">${esc(extraBadge)}</span>` : ""}</span>
-        <span class="quota-pct">${rem}% <span style="font-size:11px;font-weight:500;color:var(--fg2)">${t("remaining")}</span></span>
-      </div>
-      <div class="bar-track"><div class="bar-fill ${barColorClass(used)}" style="width:${Math.min(100, Math.max(0, used))}%"></div></div>
-      <div class="quota-sub">
-        <span>${t("used")} ${used}%</span>
-        <span>${win.resets_in ? `${t("resetIn")} ${esc(win.resets_in)}` : esc(win.resets_at || "")}</span>
-      </div>
-    </div>
-  `;
-}
-
-function renderToast() {
-  const el = document.getElementById("toast-host");
-  if (!el) return;
-  el.innerHTML = state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "";
-}
-
-function getFilteredThreads() {
-  const all = state.snapshot?.threads || [];
-  const q = state.search.trim().toLowerCase();
-  const selProj = (state.snapshot?.projects || []).find((p) => p.project_id === state.selectedProjectId);
-  const roots = (selProj?.roots || []).map((r) => r.toLowerCase());
-  return all.filter((th) => {
-    if (state.selectedProjectId) {
-      const matchId = th.project_id === state.selectedProjectId;
-      const matchRoot = th.cwd && roots.some((r) => th.cwd.toLowerCase() === r);
-      if (!matchId && !matchRoot) return false;
-    }
-    if (q) {
-      const hay = `${th.title || ""} ${th.name || ""} ${th.cwd || ""} ${th.thread_id || ""}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-}
-
-function renderDetail() {
-  const d = state.threadDetail;
-  if (!state.selectedThreadId) return "";
-  if (!d) return `<div class="detail-card"><div class="empty">${t("loading")}</div></div>`;
-  const models = state.snapshot?.models || [];
-  const skills = state.snapshot?.skills || [];
-  const statusLabel = d.status === "running" ? t("active") : d.status === "queued" ? t("queued") : t("idle");
-  const goalText = d.goal?.objective || "";
-
-  const modelOpts = models
-    .map((m) => `<option value="${esc(m.id)}" ${m.id === d.model ? "selected" : ""}>${esc(m.display_name || m.id)}</option>`)
-    .join("");
-  const effortOpts = ["low", "medium", "high", "xhigh", "max", "ultra"]
-    .map((e) => `<option value="${e}" ${e === d.reasoning_effort ? "selected" : ""}>${e}</option>`)
-    .join("");
-  const skillOpts = [`<option value="">${t("noSkill")}</option>`]
-    .concat(skills.map((s) => `<option value="${esc(s.name)}">$${esc(s.name)}</option>`))
-    .join("");
-
-  const msgsHtml = (d.recent_messages || []).length
-    ? d.recent_messages
-        .map(
-          (m) => `
-        <div class="msg ${m.role === "user" ? "user" : "assistant"}">
-          <div class="msg-role">${m.role === "user" ? "User" : "Codex"}</div>
-          <div>${esc(m.text)}</div>
-        </div>`
-        )
-        .join("")
-    : `<div class="empty">--</div>`;
-
-  return `
-    <div class="detail-card">
-      <div class="thread-row1">
-        <div class="thread-title">${esc(d.title)}</div>
-        <div style="display:flex;gap:6px;align-items:center">
-          <span class="badge ${d.status === "running" ? "running" : d.status === "queued" ? "queued" : ""}">${statusLabel}</span>
-          <button class="btn" id="btn-close-detail">${t("back")}</button>
-        </div>
-      </div>
-      <div class="cwd-text">${esc(d.cwd || "")} · ${esc(d.thread_id)}</div>
-
-      <div class="goal-bar">
-        <div style="min-width:0;overflow:hidden;text-overflow:ellipsis">
-          <strong>${t("goal")}:</strong> ${goalText ? esc(goalText) : `<span style="color:var(--fg3)">${t("noGoal")}</span>`}
-        </div>
-        <div style="display:flex;gap:5px;flex-shrink:0">
-          <button class="btn" id="btn-toggle-goal">${t("setGoal")}</button>
-          ${goalText ? `<button class="btn danger" id="btn-clear-goal">${t("clearGoal")}</button>` : ""}
-        </div>
-      </div>
-
-      ${
-        state.showGoalEditor
-          ? `<div style="display:flex;gap:6px">
-               <input class="input" id="goal-input" placeholder="${t("goalLabel")}" value="${esc(goalText)}" />
-               <button class="btn primary" id="btn-save-goal">${t("applyConfig")}</button>
-             </div>`
-          : ""
-      }
-
-      <div class="form-grid">
-        <div>
-          <label class="field-label">${t("model")}</label>
-          <select class="select" id="cfg-model">${modelOpts}</select>
-        </div>
-        <div>
-          <label class="field-label">${t("effort")}</label>
-          <select class="select" id="cfg-effort">${effortOpts}</select>
-        </div>
-        <div>
-          <label class="field-label">${t("mode")}</label>
-          <select class="select" id="cfg-mode">
-            <option value="default">Default</option>
-            <option value="plan">Plan</option>
-          </select>
-        </div>
-        <div>
-          <label class="field-label">${t("tier")}</label>
-          <select class="select" id="cfg-tier">
-            <option value="default">Default</option>
-            <option value="fast">Fast</option>
-          </select>
-        </div>
-      </div>
-      <div style="display:flex;justify-content:flex-end">
-        <button class="btn" id="btn-apply-cfg" ${state.busy ? "disabled" : ""}>${t("applyConfig")}</button>
-      </div>
-
-      <div class="msg-list">${msgsHtml}</div>
-
-      <div>
-        <label class="field-label">${t("skillOpt")}</label>
-        <select class="select" id="send-skill">${skillOpts}</select>
-      </div>
-      <textarea class="textarea" id="send-msg" placeholder="${t("sendPlaceholder")}"></textarea>
-      <div style="display:flex;justify-content:flex-end;gap:6px">
-        <button class="btn primary" id="btn-send-msg" ${state.busy ? "disabled" : ""}>${state.busy ? t("sending") : t("sendBtn")}</button>
-      </div>
-    </div>
-  `;
-}
-
-function renderForms() {
-  let html = "";
-  if (state.showOpenProject) {
-    html += `
-      <div class="form-box">
-        <div class="section-title">${t("openProject")}</div>
-        <div>
-          <label class="field-label">${t("dirLabel")}</label>
-          <input class="input" id="op-path" placeholder="/path/to/project" />
-        </div>
-        <div>
-          <label class="field-label">${t("projNameLabel")}</label>
-          <input class="input" id="op-name" placeholder="My Project" />
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:6px">
-          <button class="btn" id="btn-op-cancel">${t("cancel")}</button>
-          <button class="btn primary" id="btn-op-submit" ${state.busy ? "disabled" : ""}>${t("openBtn")}</button>
-        </div>
-      </div>
-    `;
-  }
-  if (state.showNewChat) {
-    const models = state.snapshot?.models || [];
-    const skills = state.snapshot?.skills || [];
-    const selProj = (state.snapshot?.projects || []).find((p) => p.project_id === state.selectedProjectId);
-    const defaultCwd = selProj?.roots?.[0] || state.snapshot?.projects?.[0]?.roots?.[0] || "";
-    const defModel = state.snapshot?.health?.defaults?.model || models[0]?.id || "";
-    const modelOpts = models
-      .map((m) => `<option value="${esc(m.id)}" ${m.id === defModel ? "selected" : ""}>${esc(m.display_name || m.id)}</option>`)
-      .join("");
-    const skillOpts = [`<option value="">${t("noSkill")}</option>`]
-      .concat(skills.map((s) => `<option value="${esc(s.name)}">$${esc(s.name)}</option>`))
-      .join("");
-
-    html += `
-      <div class="form-box">
-        <div class="section-title">${t("newChat")}</div>
-        <div class="form-grid">
-          <div>
-            <label class="field-label">${t("dirLabel")}</label>
-            <input class="input" id="nc-cwd" value="${esc(defaultCwd)}" />
+function buildSkeleton() {
+  document.getElementById("root").innerHTML = `
+    <div class="shell" id="shell">
+      <div class="drawer-scrim" id="drawer-scrim"></div>
+      <aside class="sidebar">
+        <div class="brand-bar">
+          <div class="medals">
+            <span class="medal">${SVG.star}</span>
+            <span class="medal medal-codex">${SVG.codex}</span>
           </div>
-          <div>
-            <label class="field-label">${t("chatNameLabel")}</label>
-            <input class="input" id="nc-name" placeholder="New Codex Chat" />
+          <div style="min-width:0">
+            <div class="brand-name">Antigravity<span class="brand-x">×</span>Codex</div>
+            <div class="brand-sub" id="brand-sub"></div>
           </div>
-          <div>
-            <label class="field-label">${t("model")}</label>
-            <select class="select" id="nc-model">${modelOpts}</select>
+        </div>
+        <div class="side-pad">
+          <div class="search-wrap">
+            ${SVG.search}
+            <input class="search-input" id="search-input" type="search" />
           </div>
-          <div>
-            <label class="field-label">${t("effort")}</label>
-            <select class="select" id="nc-effort">
+        </div>
+        <div class="quota-box" id="quota-box"></div>
+        <div class="side-actions">
+          <button class="btn" id="btn-open-proj">${SVG.plus}<span id="lbl-open-proj"></span></button>
+          <button class="btn clay" id="btn-new-chat">${SVG.plus}<span id="lbl-new-chat"></span></button>
+        </div>
+        <div class="tree-scroll" id="tree-scroll"></div>
+      </aside>
+
+      <main class="stage">
+        <header class="stage-header">
+          <div class="head-left">
+            <button class="btn ghost icon-only drawer-toggle" id="btn-drawer" aria-label="Menu">${SVG.menu}</button>
+            <div class="head-title-wrap">
+              <div class="head-title" id="head-title">Codex Desktop</div>
+              <div class="head-sub" id="head-sub"></div>
+            </div>
+          </div>
+          <div class="head-controls">
+            <select class="compact-select" id="sel-model" title="Model"></select>
+            <select class="compact-select" id="sel-effort" title="Effort">
               <option value="low">low</option>
-              <option value="medium" selected>medium</option>
+              <option value="medium">medium</option>
               <option value="high">high</option>
               <option value="xhigh">xhigh</option>
               <option value="max">max</option>
               <option value="ultra">ultra</option>
             </select>
+            <div class="seg" id="seg-mode">
+              <button class="seg-btn on" data-mode="default">Default</button>
+              <button class="seg-btn" data-mode="plan">Plan</button>
+            </div>
+            <button class="fast-toggle" id="btn-fast" role="switch" aria-checked="false" title="Codex Fast">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>${SVG.bolt}Fast</span>
+            </button>
+            <span class="sync-pill"><span class="status-dot ok"></span><span id="lbl-sync"></span></span>
+            <button class="btn ghost icon-only" id="btn-theme" title="Theme"></button>
+            <button class="btn ghost" id="btn-lang" style="font-size:11px;padding:3px 6px"></button>
+            <button class="btn ghost icon-only" id="btn-refresh" title="Refresh">${SVG.refresh}</button>
           </div>
-          <div>
-            <label class="field-label">${t("mode")}</label>
-            <select class="select" id="nc-mode">
-              <option value="default">Default</option>
-              <option value="plan">Plan</option>
-            </select>
+        </header>
+
+        <div class="goal-ribbon" id="goal-ribbon" hidden></div>
+        <div class="stream" id="stream"></div>
+
+        <div class="composer-dock" id="composer-dock">
+          <div class="composer-box">
+            <textarea class="composer-input" id="composer-input" rows="2"></textarea>
+            <div class="composer-foot">
+              <div class="composer-left">
+                <select class="compact-select" id="sel-skill"></select>
+                <select class="compact-select" id="sel-delivery">
+                  <option value="queue"></option>
+                  <option value="app_server"></option>
+                </select>
+              </div>
+              <button class="btn clay" id="btn-send"></button>
+            </div>
           </div>
-          <div>
-            <label class="field-label">${t("skillOpt")}</label>
-            <select class="select" id="nc-skill">${skillOpts}</select>
-          </div>
         </div>
-        <div>
-          <label class="field-label">${t("goalLabel")}</label>
-          <input class="input" id="nc-goal" />
-        </div>
-        <div>
-          <label class="field-label">${t("promptLabel")}</label>
-          <textarea class="textarea" id="nc-prompt"></textarea>
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:6px">
-          <button class="btn" id="btn-nc-cancel">${t("cancel")}</button>
-          <button class="btn primary" id="btn-nc-submit" ${state.busy ? "disabled" : ""}>${state.busy ? t("creating") : t("createBtn")}</button>
-        </div>
-      </div>
-    `;
-  }
-  return html;
+      </main>
+    </div>
+    <div id="modal-host"></div>
+    <div id="toast-host"></div>
+  `;
+
+  document.getElementById("btn-drawer").addEventListener("click", () => {
+    state.drawerOpen = !state.drawerOpen;
+    document.getElementById("shell").classList.toggle("drawer-open", state.drawerOpen);
+  });
+  document.getElementById("drawer-scrim").addEventListener("click", () => {
+    state.drawerOpen = false;
+    document.getElementById("shell").classList.remove("drawer-open");
+  });
+  document.getElementById("search-input").addEventListener("input", (e) => {
+    state.search = e.target.value;
+    renderTree();
+  });
+  document.getElementById("btn-theme").addEventListener("click", () => {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", state.theme);
+    renderChromeText();
+  });
+  document.getElementById("btn-lang").addEventListener("click", () => {
+    state.lang = state.lang === "zh" ? "en" : "zh";
+    renderAll();
+  });
+  document.getElementById("btn-refresh").addEventListener("click", () => refreshSnapshot(true));
+  document.getElementById("btn-open-proj").addEventListener("click", () => openModal("openProject"));
+  document.getElementById("btn-new-chat").addEventListener("click", () => openModal("newChat"));
+
+  document.getElementById("sel-model").addEventListener("change", () => applyThreadConfig());
+  document.getElementById("sel-effort").addEventListener("change", () => applyThreadConfig());
+  document.querySelectorAll("#seg-mode .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.mode = b.getAttribute("data-mode");
+      renderControls();
+      applyThreadConfig();
+    });
+  });
+  document.getElementById("btn-fast").addEventListener("click", () => {
+    state.fast = !state.fast;
+    renderControls();
+    applyThreadConfig();
+  });
+
+  const inp = document.getElementById("composer-input");
+  inp.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      handleSend();
+    }
+  });
+  document.getElementById("btn-send").addEventListener("click", handleSend);
 }
 
-function render() {
-  const root = document.getElementById("root");
-  if (!root) return;
+function renderChromeText() {
+  const health = state.snapshot?.health || {};
+  const dotCls = health.desktop_running ? "ok" : "warn";
+  document.getElementById("brand-sub").innerHTML =
+    `<span class="status-dot ${dotCls}"></span><span>${health.desktop_running ? t("running") : t("stopped")}</span>`;
+  document.getElementById("search-input").placeholder = t("search");
+  document.getElementById("lbl-open-proj").textContent = t("openProj");
+  document.getElementById("lbl-new-chat").textContent = t("newChat");
+  document.getElementById("lbl-sync").textContent = t("syncing");
+  document.getElementById("btn-theme").innerHTML = state.theme === "dark" ? SVG.sun : SVG.moon;
+  document.getElementById("btn-lang").textContent = state.lang === "zh" ? "EN" : "中文";
+  document.getElementById("composer-input").placeholder = t("placeholder");
+  const delSel = document.getElementById("sel-delivery");
+  delSel.options[0].textContent = t("deliveryQueue");
+  delSel.options[1].textContent = t("deliveryApp");
+  const sendBtn = document.getElementById("btn-send");
+  sendBtn.textContent = state.busy ? t("sending") : t("send");
+  sendBtn.disabled = state.busy || !state.selectedThreadId;
+}
+
+function fillClass(used, isWeekly) {
+  if (typeof used !== "number") return isWeekly ? "sage" : "";
+  if (used >= 90) return "crimson";
+  if (used >= 70) return "amber";
+  return isWeekly ? "sage" : "";
+}
+
+function renderQuota() {
+  const q = state.snapshot?.quota || {};
+  const w5 = q.five_hour_window;
+  const wk = q.weekly_window;
+  const plan = q.plan_type ? String(q.plan_type).toUpperCase() : "";
+  const row = (label, win, weekly) => {
+    if (!win) return `<div class="q-row"><div class="q-meta"><span class="q-label">${esc(label)}</span><span class="q-val">--</span></div><div class="q-track"><div class="q-fill" style="width:0%"></div></div></div>`;
+    const used = Number(win.used_percent ?? 0);
+    const rem = Number(win.remaining_percent ?? (100 - used));
+    return `
+      <div class="q-row">
+        <div class="q-meta">
+          <span class="q-label">${esc(label)}</span>
+          <span class="q-val">${rem}% ${t("left")}<span class="q-reset">${win.resets_in ? `· ${esc(win.resets_in)}` : ""}</span></span>
+        </div>
+        <div class="q-track"><div class="q-fill ${fillClass(used, weekly)}" style="width:${Math.min(100, Math.max(0, used))}%"></div></div>
+      </div>
+    `;
+  };
+  document.getElementById("quota-box").innerHTML = `
+    <div class="quota-top">
+      <span>${t("quotaTitle")}</span>
+      ${plan ? `<span class="plan-chip">${esc(plan)}</span>` : ""}
+    </div>
+    ${row(t("fiveHour"), w5, false)}
+    ${row(t("weekly"), wk, true)}
+  `;
+}
+
+function renderTree() {
   const snap = state.snapshot;
+  const box = document.getElementById("tree-scroll");
   if (!snap) {
-    root.innerHTML = `<div class="app"><div class="empty">${t("loading")}</div></div><div id="toast-host"></div>`;
+    box.innerHTML = `<div class="empty-stage">Loading...</div>`;
+    return;
+  }
+  const q = state.search.trim().toLowerCase();
+  const projects = snap.projects || [];
+  const threads = (snap.threads || []).filter((th) => {
+    if (!q) return true;
+    const hay = `${th.title || ""} ${th.name || ""} ${th.cwd || ""} ${th.thread_id || ""}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  const buckets = projects.map((p) => ({
+    id: p.project_id,
+    name: p.name,
+    roots: (p.roots || []).map((r) => r.toLowerCase()),
+    threads: [],
+  }));
+  const unassigned = [];
+
+  for (const th of threads) {
+    let target = buckets.find((b) => th.project_id && b.id === th.project_id);
+    if (!target && th.cwd) {
+      const lc = th.cwd.toLowerCase();
+      target = buckets.find((b) => b.roots.includes(lc));
+    }
+    if (target) target.threads.push(th);
+    else unassigned.push(th);
+  }
+
+  const visibleBuckets = buckets.filter((b) => !q || b.threads.length > 0 || b.name.toLowerCase().includes(q));
+  if (unassigned.length) {
+    visibleBuckets.push({ id: "__other__", name: t("otherChats"), roots: [], threads: unassigned });
+  }
+
+  if (!visibleBuckets.length) {
+    box.innerHTML = `<div class="empty-stage">${t("noMatch")}</div>`;
     return;
   }
 
-  const health = snap.health || {};
-  const quota = snap.quota || {};
-  const projects = snap.projects || [];
-  const threads = getFilteredThreads();
-
-  const pillsHtml = [
-    `<button class="pill ${!state.selectedProjectId ? "active" : ""}" data-proj="">${t("allProjects")} <span class="pill-count">${(snap.threads || []).length}</span></button>`,
-    ...projects.map(
-      (p) =>
-        `<button class="pill ${state.selectedProjectId === p.project_id ? "active" : ""}" data-proj="${esc(p.project_id)}" title="${esc((p.roots || []).join(", "))}">${esc(p.name)} <span class="pill-count">${p.thread_count ?? 0}</span></button>`
-    ),
-  ].join("");
-
-  const threadsHtml = threads.length
-    ? threads
+  box.innerHTML = visibleBuckets
+    .map((b, idx) => {
+      const openAttr = idx < 3 || b.threads.some((x) => x.thread_id === state.selectedThreadId) || q ? "open" : "";
+      const cards = b.threads
         .map((th) => {
-          const isQueued = (th.queued_count || 0) > 0;
-          const badge = isQueued ? `<span class="badge queued">${t("queued")} ${th.queued_count}</span>` : "";
+          const isAct = th.thread_id === state.selectedThreadId;
+          const dot = (th.queued_count || 0) > 0 ? "warn" : isAct && state.threadDetail?.status === "running" ? "run" : "ok";
           return `
-            <div class="thread-item ${state.selectedThreadId === th.thread_id ? "selected" : ""}" data-tid="${esc(th.thread_id)}">
-              <div class="thread-row1">
-                <div class="thread-title">${esc(th.title)}</div>
-                <div style="display:flex;gap:4px;align-items:center">
-                  ${badge}
-                  ${th.model ? `<span class="badge">${esc(th.model)}</span>` : ""}
-                </div>
+            <button class="t-card ${isAct ? "active" : ""}" data-tid="${esc(th.thread_id)}">
+              <div class="t-row1">
+                <span class="t-title">${esc(th.title)}</span>
+                <span class="status-dot ${dot}"></span>
               </div>
-              <div class="thread-row2">
-                <span>${esc(th.updated_at || "")}</span>
-                ${th.reasoning_effort ? `<span>· ${esc(th.reasoning_effort)}</span>` : ""}
+              <div class="t-row2">
+                <span class="mini-flow">✦ → ⌘</span>
+                <span>${esc(shortTime(th.updated_at))}</span>
+                ${th.model ? `<span>· ${esc(th.model)}</span>` : ""}
               </div>
-              <div class="cwd-text">${esc(th.cwd || "")}</div>
-            </div>
+            </button>
           `;
         })
-        .join("")
-    : `<div class="empty">${t("noThreads")}</div>`;
+        .join("");
+      return `
+        <details class="proj-group" ${openAttr}>
+          <summary class="proj-summary">
+            ${SVG.chev}
+            ${SVG.folder}
+            <span class="proj-name">${esc(b.name)}</span>
+            <span class="proj-count">${b.threads.length}</span>
+          </summary>
+          <div class="thread-stack">${cards || `<div style="padding:4px 8px;font-size:11px;color:var(--ink-3)">--</div>`}</div>
+        </details>
+      `;
+    })
+    .join("");
 
-  root.innerHTML = `
-    <div class="app">
-      <div class="topbar">
-        <div class="brand">
-          <span class="dot ${health.desktop_running ? "ok" : "warn"}"></span>
-          <div>
-            <div class="brand-title">${t("title")}</div>
-            <div class="brand-meta">${health.desktop_running ? t("running") : t("stopped")} · ${esc(health.codex_version || "")}</div>
-          </div>
-        </div>
-        <div class="top-actions">
-          <button class="btn" id="btn-lang">${state.lang === "zh" ? "EN" : "中文"}</button>
-          <button class="btn" id="btn-refresh">${t("refresh")}</button>
-        </div>
-      </div>
-
-      <div class="body-scroll">
-        <div class="quota-grid">
-          ${renderQuotaCard(t("fiveHour"), quota.five_hour_window, quota.plan_type ? String(quota.plan_type).toUpperCase() : "")}
-          ${renderQuotaCard(t("weekly"), quota.weekly_window)}
-        </div>
-
-        <div class="section-bar">
-          <span class="section-title">${t("projects")}</span>
-          <div style="display:flex;gap:6px">
-            <button class="btn" id="btn-open-proj">${t("openProject")}</button>
-            <button class="btn primary" id="btn-new-chat">${t("newChat")}</button>
-          </div>
-        </div>
-
-        <div class="pills">${pillsHtml}</div>
-
-        ${renderForms()}
-
-        ${renderDetail()}
-
-        <div class="search-row">
-          <input class="input" id="search-input" value="${esc(state.search)}" placeholder="${t("searchPlaceholder")}" />
-        </div>
-
-        <div class="thread-list">${threadsHtml}</div>
-      </div>
-    </div>
-    <div id="toast-host"></div>
-  `;
-  bindEvents();
-  renderToast();
-}
-
-function bindEvents() {
-  document.getElementById("btn-lang")?.addEventListener("click", () => {
-    state.lang = state.lang === "zh" ? "en" : "zh";
-    render();
-  });
-  document.getElementById("btn-refresh")?.addEventListener("click", () => refreshSnapshot(true));
-  document.getElementById("btn-open-proj")?.addEventListener("click", () => {
-    state.showOpenProject = !state.showOpenProject;
-    state.showNewChat = false;
-    render();
-  });
-  document.getElementById("btn-new-chat")?.addEventListener("click", () => {
-    state.showNewChat = !state.showNewChat;
-    state.showOpenProject = false;
-    render();
-  });
-  document.getElementById("btn-op-cancel")?.addEventListener("click", () => {
-    state.showOpenProject = false;
-    render();
-  });
-  document.getElementById("btn-nc-cancel")?.addEventListener("click", () => {
-    state.showNewChat = false;
-    render();
-  });
-
-  document.getElementById("btn-op-submit")?.addEventListener("click", async () => {
-    const path = document.getElementById("op-path")?.value?.trim();
-    const name = document.getElementById("op-name")?.value?.trim();
-    if (!path) return;
-    state.busy = true;
-    render();
-    try {
-      const res = await callTool("codex_desktop_open_project", { path, ...(name ? { name } : {}) });
-      state.showOpenProject = false;
-      if (res?.project_id) state.selectedProjectId = res.project_id;
-      showToast(res?.created ? `Opened: ${res.name}` : `Selected existing: ${res?.name || path}`);
-      await refreshSnapshot(false);
-    } catch (err) {
-      showToast(err.message || String(err));
-    } finally {
-      state.busy = false;
-      render();
-    }
-  });
-
-  document.getElementById("btn-nc-submit")?.addEventListener("click", async () => {
-    const cwd = document.getElementById("nc-cwd")?.value?.trim();
-    const prompt = document.getElementById("nc-prompt")?.value?.trim();
-    const name = document.getElementById("nc-name")?.value?.trim();
-    const model = document.getElementById("nc-model")?.value;
-    const effort = document.getElementById("nc-effort")?.value;
-    const mode = document.getElementById("nc-mode")?.value;
-    const skill = document.getElementById("nc-skill")?.value;
-    const goal = document.getElementById("nc-goal")?.value?.trim();
-    if (!cwd || !prompt) return;
-    state.busy = true;
-    render();
-    try {
-      const args = { cwd, prompt, model, effort, mode };
-      if (name) args.name = name;
-      if (skill) args.skills = [skill];
-      if (goal) args.goal_objective = goal;
-      const res = await callTool("codex_desktop_create_thread", args);
-      state.showNewChat = false;
-      if (res?.thread_id) {
-        state.selectedThreadId = res.thread_id;
-      }
-      showToast(`Created thread ${res?.thread_id || ""}`);
-      await refreshSnapshot(false);
-    } catch (err) {
-      showToast(err.message || String(err));
-    } finally {
-      state.busy = false;
-      render();
-    }
-  });
-
-  document.querySelectorAll(".pill").forEach((el) => {
+  box.querySelectorAll(".t-card").forEach((el) => {
     el.addEventListener("click", () => {
-      state.selectedProjectId = el.getAttribute("data-proj") || "";
-      render();
+      const tid = el.getAttribute("data-tid");
+      state.drawerOpen = false;
+      document.getElementById("shell").classList.remove("drawer-open");
+      selectThread(tid);
     });
   });
+}
 
-  document.getElementById("search-input")?.addEventListener("input", (e) => {
-    state.search = e.target.value;
-    render();
-    const inp = document.getElementById("search-input");
-    if (inp) {
-      inp.focus();
-      inp.setSelectionRange(inp.value.length, inp.value.length);
-    }
+function renderControls() {
+  const models = state.snapshot?.models || [];
+  const skills = state.snapshot?.skills || [];
+  const d = state.threadDetail;
+
+  const selModel = document.getElementById("sel-model");
+  const curModel = d?.model || state.snapshot?.health?.defaults?.model || "";
+  const modelHtml = models
+    .map((m) => `<option value="${esc(m.id)}">${esc(m.display_name || m.id)}</option>`)
+    .join("");
+  if (selModel.dataset.sig !== modelHtml) {
+    selModel.innerHTML = modelHtml;
+    selModel.dataset.sig = modelHtml;
+  }
+  if (curModel) selModel.value = curModel;
+  selModel.disabled = !state.selectedThreadId;
+
+  const selEff = document.getElementById("sel-effort");
+  const curEff = d?.reasoning_effort || state.snapshot?.health?.defaults?.reasoning_effort || "high";
+  selEff.value = curEff;
+  selEff.disabled = !state.selectedThreadId;
+
+  document.querySelectorAll("#seg-mode .seg-btn").forEach((b) => {
+    b.classList.toggle("on", b.getAttribute("data-mode") === state.mode);
+    b.disabled = !state.selectedThreadId;
   });
+  const fastBtn = document.getElementById("btn-fast");
+  fastBtn.setAttribute("aria-checked", state.fast ? "true" : "false");
+  fastBtn.disabled = !state.selectedThreadId;
 
-  document.querySelectorAll(".thread-item").forEach((el) => {
-    el.addEventListener("click", () => openThread(el.getAttribute("data-tid")));
-  });
+  const selSkill = document.getElementById("sel-skill");
+  const prevSkill = selSkill.value;
+  const skHtml = [`<option value="">${t("noSkill")}</option>`]
+    .concat(skills.map((s) => `<option value="${esc(s.name)}">$${esc(s.name)}</option>`))
+    .join("");
+  if (selSkill.dataset.sig !== skHtml) {
+    selSkill.innerHTML = skHtml;
+    selSkill.dataset.sig = skHtml;
+    if (prevSkill) selSkill.value = prevSkill;
+  }
+}
 
-  document.getElementById("btn-close-detail")?.addEventListener("click", () => {
-    state.selectedThreadId = "";
-    state.threadDetail = null;
-    render();
-  });
+function renderHeaderAndGoal() {
+  const d = state.threadDetail;
+  const titleEl = document.getElementById("head-title");
+  const subEl = document.getElementById("head-sub");
+  const goalEl = document.getElementById("goal-ribbon");
 
-  document.getElementById("btn-toggle-goal")?.addEventListener("click", () => {
-    state.showGoalEditor = !state.showGoalEditor;
-    render();
-  });
+  if (!state.selectedThreadId || !d) {
+    titleEl.innerHTML = `<span>Codex Desktop</span>`;
+    subEl.textContent = state.snapshot?.health?.codex_version || "";
+    goalEl.hidden = true;
+    return;
+  }
 
-  document.getElementById("btn-save-goal")?.addEventListener("click", async () => {
-    const obj = document.getElementById("goal-input")?.value?.trim();
-    if (!obj || !state.selectedThreadId) return;
+  const stCls = d.status === "running" ? "run" : d.status === "queued" ? "queued" : "done";
+  const stTxt = d.status === "running" ? t("active") : d.status === "queued" ? t("queued") : t("idle");
+  titleEl.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis">${esc(d.title)}</span><span class="state-chip ${stCls}"><span class="status-dot ${stCls === "done" ? "ok" : stCls === "run" ? "run" : "warn"}"></span>${stTxt}</span>`;
+  subEl.textContent = `${d.model || ""} · ${d.reasoning_effort || ""} · ${d.cwd || ""}`;
+
+  const obj = d.goal?.objective || "";
+  goalEl.hidden = false;
+  goalEl.innerHTML = `
+    <div class="goal-text">
+      <span class="goal-badge">${t("goal")}</span>
+      <span>${obj ? esc(obj) : `<span style="color:var(--ink-3)">${t("noGoal")}</span>`}</span>
+    </div>
+    <div style="display:flex;gap:5px;flex-shrink:0">
+      <button class="btn" id="btn-goal-edit">${obj ? t("editGoal") : t("setGoal")}</button>
+      ${obj ? `<button class="btn ghost" id="btn-goal-clear" style="color:var(--crimson)">${t("clearGoal")}</button>` : ""}
+    </div>
+  `;
+  document.getElementById("btn-goal-edit")?.addEventListener("click", () => openModal("goal"));
+  document.getElementById("btn-goal-clear")?.addEventListener("click", async () => {
     try {
-      await callTool("codex_desktop_set_goal", {
-        thread_id: state.selectedThreadId,
-        action: "set",
-        objective: obj,
-        status: "active",
-      });
-      state.showGoalEditor = false;
-      showToast("Goal updated");
-      await openThread(state.selectedThreadId);
-    } catch (err) {
-      showToast(err.message || String(err));
-    }
-  });
-
-  document.getElementById("btn-clear-goal")?.addEventListener("click", async () => {
-    if (!state.selectedThreadId) return;
-    try {
-      await callTool("codex_desktop_set_goal", {
-        thread_id: state.selectedThreadId,
-        action: "clear",
-      });
+      await callTool("codex_desktop_set_goal", { thread_id: state.selectedThreadId, action: "clear" });
       showToast("Goal cleared");
-      await openThread(state.selectedThreadId);
-    } catch (err) {
-      showToast(err.message || String(err));
-    }
-  });
-
-  document.getElementById("btn-apply-cfg")?.addEventListener("click", async () => {
-    if (!state.selectedThreadId) return;
-    state.busy = true;
-    render();
-    try {
-      await callTool("codex_desktop_configure_thread", {
-        thread_id: state.selectedThreadId,
-        model: document.getElementById("cfg-model")?.value,
-        effort: document.getElementById("cfg-effort")?.value,
-        mode: document.getElementById("cfg-mode")?.value,
-        service_tier: document.getElementById("cfg-tier")?.value,
-      });
-      showToast("Settings applied");
-      await openThread(state.selectedThreadId);
-    } catch (err) {
-      showToast(err.message || String(err));
-    } finally {
-      state.busy = false;
-      render();
-    }
-  });
-
-  document.getElementById("btn-send-msg")?.addEventListener("click", async () => {
-    const message = document.getElementById("send-msg")?.value?.trim();
-    const skill = document.getElementById("send-skill")?.value;
-    if (!message || !state.selectedThreadId) return;
-    state.busy = true;
-    render();
-    try {
-      const args = {
-        thread_id: state.selectedThreadId,
-        message,
-        delivery: "queue",
-        wait_seconds: 0,
-      };
-      if (skill) args.skills = [skill];
-      await callTool("codex_desktop_send_message", args);
-      showToast("Queued to Codex Desktop");
-      await refreshSnapshot(false);
-    } catch (err) {
-      showToast(err.message || String(err));
-    } finally {
-      state.busy = false;
-      render();
-    }
+      await selectThread(state.selectedThreadId);
+    } catch (err) { showToast(err.message); }
   });
 }
 
-function applyTheme(ctx) {
+function renderStream() {
+  const stream = document.getElementById("stream");
+  const d = state.threadDetail;
+  if (!state.selectedThreadId || !d) {
+    stream.innerHTML = `
+      <div class="empty-stage">
+        <div class="medals">
+          <span class="medal">${SVG.star}</span>
+          <span class="medal medal-codex">${SVG.codex}</span>
+        </div>
+        <div style="font-family:var(--serif);font-size:16px;color:var(--ink)">Antigravity × Codex Desktop</div>
+        <div>${t("pickHint")}</div>
+      </div>
+    `;
+    state.lastStreamSig = "";
+    return;
+  }
+
+  const msgs = d.recent_messages || [];
+  const sig = JSON.stringify([d.thread_id, d.status, d.queued_count, msgs.length, msgs[msgs.length - 1]?.text?.slice(-60)]);
+  if (sig === state.lastStreamSig) return;
+  const nearBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 90;
+  state.lastStreamSig = sig;
+
+  let turnNo = 0;
+  const blocks = msgs
+    .map((m) => {
+      if (m.role === "user") {
+        turnNo += 1;
+        return `
+          <div class="turn-user">
+            <div class="turn-meta">
+              <span class="turn-pill">${t("turnBadge")(turnNo)}</span>
+              <span>Antigravity</span>
+              <span class="avatar-sm">${SVG.star}</span>
+            </div>
+            <div class="user-bubble">${esc(m.text)}</div>
+          </div>
+        `;
+      }
+      return `
+        <div class="turn-codex">
+          <span class="avatar-sm" style="color:var(--clay)">${SVG.codex}</span>
+          <div class="codex-col">
+            <div class="codex-head">
+              <span class="codex-name">Codex</span>
+              <span class="codex-model">${esc(d.model || "")}${d.reasoning_effort ? ` · ${esc(d.reasoning_effort)}` : ""}</span>
+            </div>
+            <div class="reply-card">${renderMarkdownLite(m.text)}</div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  const liveBlock =
+    d.status === "running" || d.status === "queued"
+      ? `
+        <div class="turn-codex">
+          <span class="avatar-sm" style="color:var(--clay)">${SVG.codex}</span>
+          <div class="codex-col">
+            <div class="live-card">
+              <div class="live-head">
+                <span>${d.status === "queued" ? t("queuedNote") : t("runningNote")}</span>
+                <span class="state-chip ${d.status === "queued" ? "queued" : "run"}">${d.status === "queued" ? t("queued") : t("active")}</span>
+              </div>
+              <div class="spark-track"><div class="spark-bar"></div></div>
+              <div class="dots-anim"><span></span><span></span><span></span><em style="font-style:normal;margin-left:4px">${t("syncing")}</em></div>
+            </div>
+          </div>
+        </div>
+      `
+      : "";
+
+  stream.innerHTML = `<div class="stream-inner">${blocks}${liveBlock}</div>`;
+  if (nearBottom || !msgs.length) {
+    stream.scrollTop = stream.scrollHeight;
+  }
+}
+
+function renderAll() {
+  renderChromeText();
+  renderQuota();
+  renderTree();
+  renderControls();
+  renderHeaderAndGoal();
+  renderStream();
+}
+
+function openModal(kind) {
+  state.modal = kind;
+  const host = document.getElementById("modal-host");
+  if (!kind) {
+    host.innerHTML = "";
+    return;
+  }
+  const models = state.snapshot?.models || [];
+  const skills = state.snapshot?.skills || [];
+  const defCwd = state.threadDetail?.cwd || state.snapshot?.projects?.[0]?.roots?.[0] || "";
+  const defModel = state.snapshot?.health?.defaults?.model || models[0]?.id || "";
+
+  if (kind === "openProject") {
+    host.innerHTML = `
+      <div class="modal-backdrop" id="m-bg">
+        <div class="modal-card">
+          <div class="modal-title">${t("modalOpenTitle")}</div>
+          <div class="field"><label>${t("dirLabel")}</label><input id="m-path" placeholder="/path/to/project" /></div>
+          <div class="field"><label>${t("projNameLabel")}</label><input id="m-pname" placeholder="My Project" /></div>
+          <div class="modal-foot">
+            <button class="btn" id="m-cancel">${t("cancel")}</button>
+            <button class="btn clay" id="m-ok">${t("confirmOpen")}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("m-ok").addEventListener("click", async () => {
+      const path = document.getElementById("m-path").value.trim();
+      const name = document.getElementById("m-pname").value.trim();
+      if (!path) return;
+      try {
+        const res = await callTool("codex_desktop_open_project", { path, ...(name ? { name } : {}) });
+        openModal("");
+        showToast(res?.created ? `Opened: ${res.name}` : `Project ready: ${res?.name || path}`);
+        await refreshSnapshot(true);
+      } catch (err) { showToast(err.message); }
+    });
+  } else if (kind === "goal") {
+    const cur = state.threadDetail?.goal?.objective || "";
+    host.innerHTML = `
+      <div class="modal-backdrop" id="m-bg">
+        <div class="modal-card">
+          <div class="modal-title">${t("setGoal")}</div>
+          <div class="field"><label>${t("goalPrompt")}</label><textarea id="m-goal">${esc(cur)}</textarea></div>
+          <div class="modal-foot">
+            <button class="btn" id="m-cancel">${t("cancel")}</button>
+            <button class="btn clay" id="m-ok">${t("save")}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("m-ok").addEventListener("click", async () => {
+      const objective = document.getElementById("m-goal").value.trim();
+      if (!objective || !state.selectedThreadId) return;
+      try {
+        await callTool("codex_desktop_set_goal", { thread_id: state.selectedThreadId, action: "set", objective, status: "active" });
+        openModal("");
+        showToast("Goal saved");
+        await selectThread(state.selectedThreadId);
+      } catch (err) { showToast(err.message); }
+    });
+  } else if (kind === "newChat") {
+    const mOpts = models.map((m) => `<option value="${esc(m.id)}" ${m.id === defModel ? "selected" : ""}>${esc(m.display_name || m.id)}</option>`).join("");
+    const sOpts = [`<option value="">${t("noSkill")}</option>`].concat(skills.map((s) => `<option value="${esc(s.name)}">$${esc(s.name)}</option>`)).join("");
+    host.innerHTML = `
+      <div class="modal-backdrop" id="m-bg">
+        <div class="modal-card">
+          <div class="modal-title">${t("modalNewTitle")}</div>
+          <div class="field-grid">
+            <div class="field"><label>${t("dirLabel")}</label><input id="m-cwd" value="${esc(defCwd)}" /></div>
+            <div class="field"><label>${t("chatNameLabel")}</label><input id="m-name" /></div>
+            <div class="field"><label>${t("modelLabel")}</label><select id="m-model">${mOpts}</select></div>
+            <div class="field"><label>${t("effortLabel")}</label><select id="m-effort"><option>low</option><option selected>medium</option><option>high</option><option>xhigh</option><option>max</option><option>ultra</option></select></div>
+            <div class="field"><label>${t("modeLabel")}</label><select id="m-mode"><option value="default">Default</option><option value="plan">Plan</option></select></div>
+            <div class="field"><label>${t("skillLabel")}</label><select id="m-skill">${sOpts}</select></div>
+          </div>
+          <div class="field"><label>${t("goalLabel")}</label><input id="m-goal" /></div>
+          <div class="field"><label>${t("promptLabel")}</label><textarea id="m-prompt"></textarea></div>
+          <div class="modal-foot">
+            <button class="btn" id="m-cancel">${t("cancel")}</button>
+            <button class="btn clay" id="m-ok">${t("confirmCreate")}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("m-ok").addEventListener("click", async () => {
+      const cwd = document.getElementById("m-cwd").value.trim();
+      const prompt = document.getElementById("m-prompt").value.trim();
+      if (!cwd || !prompt) return;
+      const okBtn = document.getElementById("m-ok");
+      okBtn.disabled = true;
+      okBtn.textContent = t("creating");
+      try {
+        const args = {
+          cwd,
+          prompt,
+          model: document.getElementById("m-model").value,
+          effort: document.getElementById("m-effort").value,
+          mode: document.getElementById("m-mode").value,
+        };
+        const name = document.getElementById("m-name").value.trim();
+        const skill = document.getElementById("m-skill").value;
+        const goal = document.getElementById("m-goal").value.trim();
+        if (name) args.name = name;
+        if (skill) args.skills = [skill];
+        if (goal) args.goal_objective = goal;
+        const res = await callTool("codex_desktop_create_thread", args);
+        openModal("");
+        if (res?.thread_id) state.selectedThreadId = res.thread_id;
+        showToast("Desktop chat created");
+        await refreshSnapshot(true);
+      } catch (err) {
+        okBtn.disabled = false;
+        okBtn.textContent = t("confirmCreate");
+        showToast(err.message);
+      }
+    });
+  }
+
+  document.getElementById("m-cancel")?.addEventListener("click", () => openModal(""));
+  document.getElementById("m-bg")?.addEventListener("click", (e) => {
+    if (e.target.id === "m-bg") openModal("");
+  });
+}
+
+async function selectThread(tid) {
+  state.selectedThreadId = tid;
+  state.lastStreamSig = "";
+  renderTree();
+  renderChromeText();
+  if (isDemo) {
+    const found = DEMO_SNAPSHOT.threads.find((x) => x.thread_id === tid);
+    state.threadDetail = { ...DEMO_DETAIL, thread_id: tid, title: found?.title || DEMO_DETAIL.title, model: found?.model || DEMO_DETAIL.model, cwd: found?.cwd || DEMO_DETAIL.cwd };
+    renderControls();
+    renderHeaderAndGoal();
+    renderStream();
+    return;
+  }
+  try {
+    state.threadDetail = await callTool("codex_desktop_read_thread", { thread_id: tid, last_turns: 8 });
+    renderControls();
+    renderHeaderAndGoal();
+    renderStream();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function applyThreadConfig() {
+  if (!state.selectedThreadId || isDemo) return;
+  try {
+    await callTool("codex_desktop_configure_thread", {
+      thread_id: state.selectedThreadId,
+      model: document.getElementById("sel-model").value,
+      effort: document.getElementById("sel-effort").value,
+      mode: state.mode,
+      service_tier: state.fast ? "fast" : "default",
+    });
+    showToast("Settings updated");
+    await selectThread(state.selectedThreadId);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function handleSend() {
+  const inp = document.getElementById("composer-input");
+  const message = inp.value.trim();
+  if (!message || !state.selectedThreadId || state.busy) return;
+  state.busy = true;
+  renderChromeText();
+  try {
+    const skill = document.getElementById("sel-skill").value;
+    const delivery = document.getElementById("sel-delivery").value;
+    const args = { thread_id: state.selectedThreadId, message, delivery, wait_seconds: 0 };
+    if (skill) args.skills = [skill];
+    await callTool("codex_desktop_send_message", args);
+    inp.value = "";
+    showToast(delivery === "queue" ? "Queued to Codex Desktop" : "Sent via app-server");
+    await refreshSnapshot(false);
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    state.busy = false;
+    renderChromeText();
+  }
+}
+
+async function refreshSnapshot(forceQuota = false) {
+  if (state.polling || isDemo) return;
+  state.polling = true;
+  try {
+    const data = await callTool("codex_desktop_app_snapshot", { force_quota: forceQuota, limit: 50 });
+    if (data) {
+      state.snapshot = data;
+      if (!state.selectedThreadId && data.threads?.length) {
+        state.selectedThreadId = data.threads[0].thread_id;
+      }
+      if (state.selectedThreadId) {
+        state.threadDetail = await callTool("codex_desktop_read_thread", {
+          thread_id: state.selectedThreadId,
+          last_turns: 8,
+        });
+      }
+      renderAll();
+    }
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    state.polling = false;
+  }
+}
+
+function applyHostTheme(ctx) {
   if (!ctx) return;
   if (ctx.theme) {
+    state.theme = ctx.theme;
     applyDocumentTheme(ctx.theme);
     document.documentElement.setAttribute("data-theme", ctx.theme);
   }
   if (ctx.styles?.variables) {
     applyHostStyleVariables(ctx.styles.variables);
   }
+  renderChromeText();
 }
 
-app.ontoolinput = () => {
-  if (!state.snapshot) render();
-};
-
+app.ontoolinput = () => {};
 app.ontoolresult = (result) => {
-  const data = parseToolResult(result);
+  const data = parseResult(result);
   if (data && (data.health || data.threads)) {
     state.snapshot = data;
-    render();
+    if (!state.selectedThreadId && data.threads?.length) {
+      state.selectedThreadId = data.threads[0].thread_id;
+      selectThread(state.selectedThreadId);
+    }
+    renderAll();
   }
 };
-
-app.onhostcontextchanged = (ctx) => applyTheme(ctx);
+app.onhostcontextchanged = (ctx) => applyHostTheme(ctx);
 
 async function boot() {
-  render();
+  document.documentElement.setAttribute("data-theme", state.theme);
+  buildSkeleton();
+  renderAll();
+  if (isDemo) return;
   try {
     await app.connect();
-    applyTheme(app.getHostContext());
-    if (!state.snapshot) {
-      await refreshSnapshot(false);
-    }
+    applyHostTheme(app.getHostContext());
+    if (!state.snapshot) await refreshSnapshot(false);
     setInterval(() => {
-      if (!document.hidden && !state.busy && !state.showNewChat && !state.showOpenProject) {
-        refreshSnapshot(false);
-      }
-    }, 4000);
+      if (!document.hidden && !state.busy && !state.modal) refreshSnapshot(false);
+    }, 3500);
   } catch (err) {
     showToast(err.message || String(err));
   }
