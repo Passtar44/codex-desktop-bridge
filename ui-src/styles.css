@@ -598,6 +598,61 @@ details[open] > .proj-summary .proj-chev { transform: rotate(90deg); }
   font-size: 12px;
 }
 
+/* Update Push Ribbon */
+.update-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  background: linear-gradient(90deg, rgba(198, 97, 63, 0.11), rgba(198, 97, 63, 0.03));
+  font-size: 12px;
+}
+.update-ribbon[hidden] { display: none; }
+.update-ribbon.reload {
+  background: linear-gradient(90deg, rgba(16, 163, 127, 0.14), rgba(16, 163, 127, 0.03));
+}
+.update-ribbon-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.update-ribbon-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.update-ribbon-notes {
+  color: var(--ink-2);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.update-ribbon-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.update-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  background: var(--clay);
+  color: #fff;
+}
+.update-ribbon.reload .update-badge {
+  background: #10a37f;
+}
+
 .goal-text {
   display: flex;
   align-items: center;

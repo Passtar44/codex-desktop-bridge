@@ -55,6 +55,15 @@ const I18N = {
     creating: "创建中...",
     goalPrompt: "输入 Goal 目标描述",
     save: "保存",
+    checkUpdate: "检查更新",
+    updateAvail: (v) => `发现新版本 v${v}`,
+    updateNow: "一键更新",
+    updating: "更新中...",
+    reloadNeeded: (v) => `已安装 v${v}，请重载 MCP 或重启会话生效`,
+    upToDate: (v) => `当前已是最新版本 v${v}`,
+    cliOutdated: (cur, lat) => `本机 Codex CLI v${cur} 可升级至 v${lat}`,
+    releaseNotes: "发布说明",
+    dismiss: "忽略",
   },
   en: {
     brandSub: "Live Desktop Bridge",
@@ -106,6 +115,15 @@ const I18N = {
     creating: "Creating...",
     goalPrompt: "Enter Goal objective",
     save: "Save",
+    checkUpdate: "Check Updates",
+    updateAvail: (v) => `New version v${v} available`,
+    updateNow: "Update Now",
+    updating: "Updating...",
+    reloadNeeded: (v) => `Installed v${v} — reload MCP to activate`,
+    upToDate: (v) => `Up to date (v${v})`,
+    cliOutdated: (cur, lat) => `Local Codex CLI v${cur} -> v${lat} available`,
+    releaseNotes: "Release Notes",
+    dismiss: "Dismiss",
   },
 };
 
@@ -117,6 +135,7 @@ const SVG = {
   folder: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>`,
   menu: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
   refresh: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`,
+  update: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>`,
   sun: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
   moon: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>`,
   bolt: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
@@ -213,12 +232,15 @@ const state = {
   modal: "", // "", "openProject", "newChat", "goal"
   busy: false,
   polling: false,
+  updateInfo: null,
+  updating: false,
+  updateDismissed: false,
   toast: "",
   toastTimer: null,
   lastStreamSig: "",
 };
 
-const app = new App({ name: "Codex Desktop Bridge", version: "2.2.2" }, {});
+const app = new App({ name: "Codex Desktop Bridge", version: "2.3.0" }, {});
 
 function t(k) {
   return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
@@ -349,10 +371,12 @@ function buildSkeleton() {
             <span class="sync-pill"><span class="status-dot ok"></span><span id="lbl-sync"></span></span>
             <button class="btn ghost icon-only" id="btn-theme" title="Theme"></button>
             <button class="btn ghost" id="btn-lang" style="font-size:11px;padding:3px 6px"></button>
+            <button class="btn ghost icon-only" id="btn-update-check" title="Check Updates">${SVG.update}</button>
             <button class="btn ghost icon-only" id="btn-refresh" title="Refresh">${SVG.refresh}</button>
           </div>
         </header>
 
+        <div class="update-ribbon" id="update-ribbon" hidden></div>
         <div class="goal-ribbon" id="goal-ribbon" hidden></div>
         <div class="stream" id="stream"></div>
 
@@ -398,6 +422,7 @@ function buildSkeleton() {
     state.lang = state.lang === "zh" ? "en" : "zh";
     renderAll();
   });
+  document.getElementById("btn-update-check").addEventListener("click", () => checkForUpdates(true));
   document.getElementById("btn-refresh").addEventListener("click", () => refreshSnapshot(true));
   document.getElementById("btn-open-proj").addEventListener("click", () => openModal("openProject"));
   document.getElementById("btn-new-chat").addEventListener("click", () => openModal("newChat"));
@@ -590,7 +615,15 @@ function renderControls() {
   selModel.disabled = !state.selectedThreadId;
 
   const selEff = document.getElementById("sel-effort");
+  const curModelObj = models.find((m) => m.id === (selModel.value || curModel));
+  const efforts = (curModelObj?.supported_efforts?.length ? curModelObj.supported_efforts : ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"]);
   const curEff = d?.reasoning_effort || state.snapshot?.health?.defaults?.reasoning_effort || "high";
+  const allEfforts = efforts.includes(curEff) ? efforts : [...efforts, curEff];
+  const effHtml = allEfforts.map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join("");
+  if (selEff.dataset.sig !== effHtml) {
+    selEff.innerHTML = effHtml;
+    selEff.dataset.sig = effHtml;
+  }
   selEff.value = curEff;
   selEff.disabled = !state.selectedThreadId;
 
@@ -734,12 +767,142 @@ function renderStream() {
   }
 }
 
+function renderUpdateBanner() {
+  const el = document.getElementById("update-ribbon");
+  if (!el) return;
+  const u = state.updateInfo;
+  if (!u || state.updateDismissed) {
+    el.hidden = true;
+    el.innerHTML = "";
+    return;
+  }
+  if (u.reload_required) {
+    el.className = "update-ribbon reload";
+    el.hidden = false;
+    el.innerHTML = `
+      <div class="update-ribbon-main">
+        <div class="update-ribbon-title">
+          <span class="update-badge">v${esc(u.installed_version)}</span>
+          <span>${esc(t("reloadNeeded")(u.installed_version))}</span>
+        </div>
+      </div>
+      <div class="update-ribbon-actions">
+        <button class="btn ghost" id="btn-upd-dismiss">${t("dismiss")}</button>
+      </div>
+    `;
+    el.querySelector("#btn-upd-dismiss")?.addEventListener("click", () => {
+      state.updateDismissed = true;
+      renderUpdateBanner();
+    });
+    return;
+  }
+  if (u.update_available && u.available_version) {
+    const langKey = state.lang === "zh" ? "zh" : "en";
+    const notes = (u.highlights?.[langKey]?.length ? u.highlights[langKey] : u.highlights?.zh || u.highlights?.en || []);
+    el.className = "update-ribbon";
+    el.hidden = false;
+    el.innerHTML = `
+      <div class="update-ribbon-main">
+        <div class="update-ribbon-title">
+          <span class="update-badge">v${esc(u.available_version)}</span>
+          <span>${esc(t("updateAvail")(u.available_version))}</span>
+        </div>
+        ${notes.length ? `<div class="update-ribbon-notes">${notes.map((n) => `• ${esc(n)}`).join(" &nbsp; ")}</div>` : ""}
+      </div>
+      <div class="update-ribbon-actions">
+        ${u.can_auto_install ? `<button class="btn clay" id="btn-upd-install" ${state.updating ? "disabled" : ""}>${state.updating ? t("updating") : t("updateNow")}</button>` : ""}
+        ${u.release_url ? `<a class="btn ghost" href="${esc(u.release_url)}" target="_blank" rel="noreferrer">${t("releaseNotes")}</a>` : ""}
+        <button class="btn ghost" id="btn-upd-dismiss">${t("dismiss")}</button>
+      </div>
+    `;
+    el.querySelector("#btn-upd-install")?.addEventListener("click", () => installPluginUpdate(u.available_version));
+    el.querySelector("#btn-upd-dismiss")?.addEventListener("click", () => {
+      state.updateDismissed = true;
+      renderUpdateBanner();
+    });
+    return;
+  }
+  const cli = u.cli;
+  if (cli?.update_available && cli.standalone_version && cli.latest_version) {
+    el.className = "update-ribbon";
+    el.hidden = false;
+    el.innerHTML = `
+      <div class="update-ribbon-main">
+        <div class="update-ribbon-title">
+          <span class="update-badge">CLI</span>
+          <span>${esc(t("cliOutdated")(cli.standalone_version, cli.latest_version))}</span>
+        </div>
+        <div class="update-ribbon-notes"><code>${esc(cli.upgrade_command)}</code></div>
+      </div>
+      <div class="update-ribbon-actions">
+        <button class="btn ghost" id="btn-upd-dismiss">${t("dismiss")}</button>
+      </div>
+    `;
+    el.querySelector("#btn-upd-dismiss")?.addEventListener("click", () => {
+      state.updateDismissed = true;
+      renderUpdateBanner();
+    });
+    return;
+  }
+  el.hidden = true;
+  el.innerHTML = "";
+}
+
+async function checkForUpdates(manual = false) {
+  if (isDemo) {
+    showToast("Demo mode: v2.3.0");
+    return;
+  }
+  try {
+    const info = await callTool("codex_desktop_check_update", { manual });
+    if (info) {
+      state.updateInfo = info;
+      if (manual) state.updateDismissed = false;
+      renderUpdateBanner();
+      if (manual) {
+        if (info.reload_required) {
+          showToast(t("reloadNeeded")(info.installed_version));
+        } else if (info.update_available && info.available_version) {
+          showToast(t("updateAvail")(info.available_version));
+        } else if (info.check_error) {
+          showToast(info.check_error);
+        } else {
+          showToast(t("upToDate")(info.installed_version || "2.3.0"));
+        }
+      }
+    }
+  } catch (err) {
+    if (manual) showToast(err.message);
+  }
+}
+
+async function installPluginUpdate(version) {
+  if (state.updating || !version) return;
+  state.updating = true;
+  renderUpdateBanner();
+  try {
+    const res = await callTool("codex_desktop_install_update", { version });
+    if (res) {
+      state.updateInfo = res;
+      state.updateDismissed = false;
+      renderUpdateBanner();
+      showToast(t("reloadNeeded")(res.installed_version || version));
+    }
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    state.updating = false;
+    renderUpdateBanner();
+  }
+}
+
 function renderAll() {
   renderChromeText();
   renderQuota();
   renderTree();
   renderControls();
   renderHeaderAndGoal();
+  renderUpdateBanner();
   renderStream();
 }
 
@@ -1024,6 +1187,7 @@ async function boot() {
     await app.connect();
     applyHostTheme(app.getHostContext());
     if (!state.snapshot) await refreshSnapshot(false);
+    checkForUpdates(false);
     pollStarted = true;
     scheduleNextPoll();
   } catch (err) {

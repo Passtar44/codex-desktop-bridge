@@ -196,6 +196,8 @@ class TestCodexDesktopBridge(unittest.TestCase):
         tools_res = rpc(2, "tools/list", {})
         names = [t["name"] for t in tools_res["result"]["tools"]]
         self.assertIn("codex_desktop_open_panel", names)
+        self.assertIn("codex_desktop_check_update", names)
+        self.assertIn("codex_desktop_install_update", names)
         self.assertIn("codex_desktop_get_quota", names)
         self.assertIn("codex_desktop_open_project", names)
 
@@ -206,6 +208,37 @@ class TestCodexDesktopBridge(unittest.TestCase):
 
         proc.stdin.close()
         proc.wait(timeout=5)
+
+    def test_updates_highlights_and_zip_verification(self) -> None:
+        import updates
+        import zipfile
+
+        self.assertGreater(updates.version_tuple("2.3.0"), updates.version_tuple("2.2.2"))
+        self.assertEqual(updates.version_tuple("bad"), ())
+
+        body = "## 简体中文\n- 新增自动更新推送\n- 支持 6.3 Astra persistent 档位\n\n## English\n- Added update push notifications\n- Added persistent effort support\n"
+        hl = updates.localized_highlights(body)
+        self.assertEqual(hl["zh"], ["新增自动更新推送", "支持 6.3 Astra persistent 档位"])
+        self.assertEqual(hl["en"], ["Added update push notifications", "Added persistent effort support"])
+
+        base = Path(self.tmp.name)
+        zpath = base / "pkg.zip"
+        with zipfile.ZipFile(zpath, "w") as zf:
+            zf.writestr("codex-desktop-bridge-v2.3.0/install.py", "# installer\n")
+            zf.writestr("codex-desktop-bridge-v2.3.0/plugin/plugin.json", json.dumps({"name": "codex-desktop-bridge", "version": "2.3.0"}))
+        out = base / "extracted"
+        out.mkdir()
+        updates._extract_verified_zip(zpath, out, "2.3.0")
+        self.assertTrue((out / "install.py").is_file())
+        self.assertEqual(updates.installed_version(out / "plugin"), "2.3.0")
+
+        bad_zip = base / "bad.zip"
+        with zipfile.ZipFile(bad_zip, "w") as zf:
+            zf.writestr("plugin/../../evil.txt", "nope")
+        bad_out = base / "bad_out"
+        bad_out.mkdir()
+        with self.assertRaises(ValueError):
+            updates._extract_verified_zip(bad_zip, bad_out, "2.3.0")
 
 
 if __name__ == "__main__":

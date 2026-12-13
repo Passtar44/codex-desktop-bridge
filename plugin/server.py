@@ -22,7 +22,7 @@ import sys
 import time
 from typing import Any
 
-SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.2.2"}
+SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.3.0"}
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 PANEL_URI = "ui://codex-desktop/panel.html"
 MIME_MCP_APP = "text/html;profile=mcp-app"
@@ -39,7 +39,7 @@ RESOURCES: list[dict[str, Any]] = [
 ]
 
 QUEUED_RE = re.compile(r"Queued message\s+([0-9a-fA-F-]+)\s+for thread\s+([0-9a-fA-F-]+)")
-EFFORT_ENUM = ["low", "medium", "high", "xhigh", "max", "ultra"]
+EFFORT_ENUM = ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"]
 _SNAPSHOT_CACHE: dict[str, Any] = {"ts": 0.0, "quota": None, "models": None, "skills": None, "projects": None}
 
 
@@ -85,6 +85,33 @@ TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
+        "_meta": {"ui": {"visibility": ["app"]}},
+    },
+    {
+        "name": "codex_desktop_check_update",
+        "description": "App-only tool: check GitHub Releases for newer codex-desktop-bridge versions and check local Codex CLI version against npm latest.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "manual": {"type": "boolean", "default": False},
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
+        "_meta": {"ui": {"visibility": ["app"]}},
+    },
+    {
+        "name": "codex_desktop_install_update",
+        "description": "App-only tool: download, SHA-256 verify, and install the selected GitHub Release of codex-desktop-bridge into the installed plugin directory.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "version": {"type": "string", "description": "Exact target semver version shown in the update banner."},
+            },
+            "required": ["version"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True},
         "_meta": {"ui": {"visibility": ["app"]}},
     },
     {
@@ -1504,9 +1531,27 @@ def tool_open_panel(args: dict[str, Any]) -> dict[str, Any]:
     return tool_app_snapshot({"force_quota": False, "limit": int(args.get("limit") or 40)})
 
 
+def _load_updates_module():
+    plugin_dir = str(Path(__file__).resolve().parent)
+    if plugin_dir not in sys.path:
+        sys.path.insert(0, plugin_dir)
+    import updates
+    return updates
+
+
+def tool_check_update(args: dict[str, Any]) -> dict[str, Any]:
+    return _load_updates_module().updater.check(manual=bool(args.get("manual", False)))
+
+
+def tool_install_update(args: dict[str, Any]) -> dict[str, Any]:
+    return _load_updates_module().updater.install(str(args.get("version") or "").strip())
+
+
 HANDLERS = {
     "codex_desktop_open_panel": tool_open_panel,
     "codex_desktop_app_snapshot": tool_app_snapshot,
+    "codex_desktop_check_update": tool_check_update,
+    "codex_desktop_install_update": tool_install_update,
     "codex_desktop_health": tool_health,
     "codex_desktop_get_quota": tool_get_quota,
     "codex_desktop_list_projects": tool_list_projects,
