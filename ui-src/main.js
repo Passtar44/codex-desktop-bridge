@@ -240,7 +240,7 @@ const state = {
   lastStreamSig: "",
 };
 
-const app = new App({ name: "Codex Desktop Bridge", version: "2.4.0" }, {});
+const app = new App({ name: "Codex Desktop Bridge", version: "2.4.1" }, {});
 
 function t(k) {
   return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
@@ -472,11 +472,11 @@ function renderChromeText() {
   sendBtn.disabled = state.busy || !state.selectedThreadId;
 }
 
-function fillClass(used, isWeekly) {
-  if (typeof used !== "number") return isWeekly ? "sage" : "";
+function fillClass(used) {
+  if (typeof used !== "number") return "sage";
   if (used >= 90) return "crimson";
   if (used >= 70) return "amber";
-  return isWeekly ? "sage" : "";
+  return "sage";
 }
 
 function renderQuota() {
@@ -484,7 +484,7 @@ function renderQuota() {
   const w5 = q.five_hour_window;
   const wk = q.weekly_window;
   const plan = q.plan_type ? String(q.plan_type).toUpperCase() : "";
-  const row = (label, win, weekly) => {
+  const row = (label, win) => {
     if (!win) return `<div class="q-row"><div class="q-meta"><span class="q-label">${esc(label)}</span><span class="q-val">--</span></div><div class="q-track"><div class="q-fill" style="width:0%"></div></div></div>`;
     const used = Number(win.used_percent ?? 0);
     const rem = Number(win.remaining_percent ?? (100 - used));
@@ -494,7 +494,7 @@ function renderQuota() {
           <span class="q-label">${esc(label)}</span>
           <span class="q-val">${rem}% ${t("left")}<span class="q-reset">${win.resets_in ? `· ${esc(win.resets_in)}` : ""}</span></span>
         </div>
-        <div class="q-track"><div class="q-fill ${fillClass(used, weekly)}" style="width:${Math.min(100, Math.max(0, used))}%"></div></div>
+        <div class="q-track"><div class="q-fill ${fillClass(used)}" style="width:${Math.min(100, Math.max(0, rem))}%"></div></div>
       </div>
     `;
   };
@@ -503,8 +503,8 @@ function renderQuota() {
       <span>${t("quotaTitle")}</span>
       ${plan ? `<span class="plan-chip">${esc(plan)}</span>` : ""}
     </div>
-    ${row(t("fiveHour"), w5, false)}
-    ${row(t("weekly"), wk, true)}
+    ${row(t("fiveHour"), w5)}
+    ${row(t("weekly"), wk)}
   `;
 }
 
