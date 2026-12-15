@@ -240,7 +240,7 @@ const state = {
   lastStreamSig: "",
 };
 
-const app = new App({ name: "Codex Desktop Bridge", version: "2.3.0" }, {});
+const app = new App({ name: "Codex Desktop Bridge", version: "2.3.1" }, {});
 
 function t(k) {
   return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
@@ -662,7 +662,11 @@ function renderHeaderAndGoal() {
 
   const stCls = d.status === "running" ? "run" : d.status === "queued" ? "queued" : "done";
   const stTxt = d.status === "running" ? t("active") : d.status === "queued" ? t("queued") : t("idle");
-  titleEl.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis">${esc(d.title)}</span><span class="state-chip ${stCls}"><span class="status-dot ${stCls === "done" ? "ok" : stCls === "run" ? "run" : "warn"}"></span>${stTxt}</span>`;
+  const ctx = d.context_usage;
+  const ctxBadge = ctx && typeof ctx.used_percent === "number"
+    ? `<span class="ctx-chip ${esc(ctx.warning_level || "ok")}" title="${esc(`${ctx.used_tokens.toLocaleString()} / ${ctx.context_window.toLocaleString()} tokens`)}">${state.lang === "zh" ? "上下文" : "Ctx"} ${esc(String(Math.round(ctx.used_percent)))}%</span>`
+    : "";
+  titleEl.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis">${esc(d.title)}</span><span class="state-chip ${stCls}"><span class="status-dot ${stCls === "done" ? "ok" : stCls === "run" ? "run" : "warn"}"></span>${stTxt}</span>${ctxBadge}`;
   subEl.textContent = `${d.model || ""} · ${d.reasoning_effort || ""} · ${d.cwd || ""}`;
 
   const obj = d.goal?.objective || "";

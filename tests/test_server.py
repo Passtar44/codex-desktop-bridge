@@ -240,6 +240,43 @@ class TestCodexDesktopBridge(unittest.TestCase):
         with self.assertRaises(ValueError):
             updates._extract_verified_zip(bad_zip, bad_out, "2.3.0")
 
+    def test_context_usage_and_warning_thresholds(self) -> None:
+        lines = [
+            json.dumps({
+                "type": "event_msg",
+                "payload": {
+                    "type": "token_count",
+                    "info": {
+                        "model_context_window": 200000,
+                        "last_token_usage": {"input_tokens": 150000, "output_tokens": 2000, "total_tokens": 152000},
+                    },
+                },
+            }),
+        ]
+        parsed = server._parse_rollout(lines)
+        ctx = parsed["context_usage"]
+        self.assertEqual(ctx["used_tokens"], 152000)
+        self.assertEqual(ctx["context_window"], 200000)
+        self.assertEqual(ctx["used_percent"], 76.0)
+        self.assertEqual(ctx["warning_level"], "warn")
+
+        crit_lines = lines + [
+            json.dumps({"type": "event_msg", "payload": {"type": "context_compacted"}}),
+            json.dumps({
+                "type": "event_msg",
+                "payload": {
+                    "type": "token_count",
+                    "info": {
+                        "model_context_window": 200000,
+                        "last_token_usage": {"total_tokens": 180000},
+                    },
+                },
+            }),
+        ]
+        parsed2 = server._parse_rollout(crit_lines)
+        self.assertEqual(parsed2["context_usage"]["warning_level"], "critical")
+        self.assertEqual(parsed2["context_usage"]["compaction_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

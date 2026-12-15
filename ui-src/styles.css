@@ -652,6 +652,31 @@ details[open] > .proj-summary .proj-chev { transform: rotate(90deg); }
 .update-ribbon.reload .update-badge {
   background: #10a37f;
 }
+.ctx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-2);
+  flex-shrink: 0;
+}
+.ctx-chip.warn {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+}
+.ctx-chip.critical {
+  border-color: rgba(220, 38, 38, 0.5);
+  background: rgba(220, 38, 38, 0.14);
+  color: #b91c1c;
+}
+[data-theme="dark"] .ctx-chip.warn { color: #fbbf24; }
+[data-theme="dark"] .ctx-chip.critical { color: #f87171; }
 
 .goal-text {
   display: flex;

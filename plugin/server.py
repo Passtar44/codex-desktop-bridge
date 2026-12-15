@@ -22,7 +22,7 @@ import sys
 import time
 from typing import Any
 
-SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.3.0"}
+SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.3.1"}
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 PANEL_URI = "ui://codex-desktop/panel.html"
 MIME_MCP_APP = "text/html;profile=mcp-app"
@@ -587,6 +587,8 @@ def _parse_rollout(lines: list[str], *, max_chars: int = 12000) -> dict[str, Any
     in_turn = False
     last_turn_outcome = "idle"
     last_event_type = ""
+    context_usage: dict[str, Any] | None = None
+    compaction_count = 0
     for idx, line in enumerate(lines, 1):
         if not line.strip():
             continue
@@ -612,6 +614,26 @@ def _parse_rollout(lines: list[str], *, max_chars: int = 12000) -> dict[str, Any
                 else:
                     turn_aborted += 1
                     last_turn_outcome = "aborted"
+            elif ptype == "context_compacted":
+                compaction_count += 1
+            elif ptype == "token_count":
+                info = payload.get("info")
+                if isinstance(info, dict):
+                    win = info.get("model_context_window")
+                    last_u = info.get("last_token_usage")
+                    if isinstance(win, int) and win > 0 and isinstance(last_u, dict):
+                        used = last_u.get("total_tokens")
+                        if not isinstance(used, int):
+                            used = int(last_u.get("input_tokens") or 0) + int(last_u.get("output_tokens") or 0)
+                        pct = round(min(100.0, max(0.0, used * 100.0 / win)), 1)
+                        context_usage = {
+                            "used_tokens": used,
+                            "context_window": win,
+                            "remaining_tokens": max(0, win - used),
+                            "used_percent": pct,
+                            "warning_level": "critical" if pct >= 85.0 else ("warn" if pct >= 70.0 else "ok"),
+                            "compaction_count": compaction_count,
+                        }
         elif ev_type == "response_item" and isinstance(payload, dict) and payload.get("type") == "message":
             role, text = _extract_message_text(payload)
             if role in ("user", "assistant") and text:
@@ -629,6 +651,7 @@ def _parse_rollout(lines: list[str], *, max_chars: int = 12000) -> dict[str, Any
         "in_turn": in_turn,
         "last_turn_outcome": last_turn_outcome,
         "last_event_type": last_event_type,
+        "context_usage": context_usage,
         "messages": messages,
         "last_user_message": last_user,
         "last_assistant_reply": last_assistant,
@@ -1281,6 +1304,7 @@ def tool_read_thread(args: dict[str, Any]) -> dict[str, Any]:
         "task_started_count": parsed["task_started_count"],
         "task_complete_count": parsed["task_complete_count"],
         "turn_aborted_count": parsed["turn_aborted_count"],
+        "context_usage": parsed.get("context_usage"),
         "goal": _get_goal_from_db(thread_id),
         "last_assistant_reply": parsed["last_assistant_reply"],
         "recent_messages": parsed["messages"][-(last_turns * 2):],
