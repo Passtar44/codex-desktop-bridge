@@ -240,7 +240,7 @@ const state = {
   lastStreamSig: "",
 };
 
-const app = new App({ name: "Codex Desktop Bridge", version: "2.3.1" }, {});
+const app = new App({ name: "Codex Desktop Bridge", version: "2.4.0" }, {});
 
 function t(k) {
   return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;

@@ -22,7 +22,7 @@ import sys
 import time
 from typing import Any
 
-SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.3.1"}
+SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.4.0"}
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 PANEL_URI = "ui://codex-desktop/panel.html"
 MIME_MCP_APP = "text/html;profile=mcp-app"
@@ -357,18 +357,115 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
+def _subprocess_kwargs() -> dict[str, Any]:
+    if sys.platform == "win32":
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+    return {}
+
+
+def _codex_cmd(exe: str, *extra: str) -> list[str]:
+    if sys.platform == "win32" and Path(exe).suffix.lower() in (".cmd", ".bat"):
+        return ["cmd", "/c", exe, *extra]
+    return [exe, *extra]
+
+
+def _windows_store_codex_bins() -> list[str]:
+    if sys.platform != "win32":
+        return []
+    found: list[str] = []
+    try:
+        import winreg
+        subkey = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, subkey, 0, winreg.KEY_READ) as key:
+            count, _, _ = winreg.QueryInfoKey(key)
+            for idx in range(count):
+                pkg = winreg.EnumKey(key, idx)
+                if not pkg.startswith("OpenAI.Codex_"):
+                    continue
+                try:
+                    with winreg.OpenKey(key, pkg, 0, winreg.KEY_READ) as pkey:
+                        root_dir, _ = winreg.QueryValueEx(pkey, "PackageRootFolder")
+                    cli = Path(root_dir) / "app" / "resources" / "codex.exe"
+                    if cli.is_file():
+                        found.append(str(cli))
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    return sorted(found, reverse=True)
+
+
+def _windows_desktop_codex_bins() -> list[str]:
+    local = os.environ.get("LOCALAPPDATA", "").strip()
+    if not local:
+        return []
+    root = Path(local) / "OpenAI" / "Codex" / "bin"
+    found: list[tuple[int, str]] = []
+    try:
+        for folder in root.iterdir():
+            if not re.fullmatch(r"[0-9a-fA-F]{16}", folder.name):
+                continue
+            cli = folder / "codex.exe"
+            if cli.is_file():
+                try:
+                    found.append((cli.stat().st_mtime_ns, str(cli)))
+                except OSError:
+                    continue
+    except OSError:
+        return []
+    return [p for _, p in sorted(found, reverse=True)]
+
+
+def _is_runnable(path: str) -> bool:
+    if not path or not os.path.isfile(path):
+        return False
+    if sys.platform == "win32":
+        return Path(path).suffix.lower() in (".exe", ".cmd", ".bat", ".com")
+    return os.access(path, os.X_OK)
+
+
 def _find_codex_bin() -> str | None:
     env_bin = os.environ.get("CODEX_BIN", "").strip()
-    if env_bin and os.path.isfile(env_bin) and os.access(env_bin, os.X_OK):
+    if _is_runnable(env_bin):
         return env_bin
-    for path in (
-        str(Path.home() / ".local" / "bin" / "codex"),
-        shutil.which("codex") or "",
-        "/usr/local/bin/codex",
-        "/opt/homebrew/bin/codex",
-        "/opt/codex-desktop/resources/codex",
-    ):
-        if path and os.path.isfile(path) and os.access(path, os.X_OK):
+    if sys.platform == "win32":
+        local = os.environ.get("LOCALAPPDATA", "").strip()
+        appdata = os.environ.get("APPDATA", "").strip()
+        candidates: list[str] = [
+            shutil.which("codex.exe") or "",
+            shutil.which("codex") or "",
+            shutil.which("codex.cmd") or "",
+            str(get_codex_home() / "packages" / "standalone" / "current" / "bin" / "codex.exe"),
+        ]
+        if local:
+            candidates.append(str(Path(local) / "Programs" / "OpenAI" / "Codex" / "bin" / "codex.exe"))
+        if appdata:
+            candidates.append(str(Path(appdata) / "npm" / "codex.cmd"))
+        if local:
+            candidates.append(str(Path(local) / "pnpm" / "codex.cmd"))
+        candidates.extend(_windows_store_codex_bins())
+        candidates.extend(_windows_desktop_codex_bins())
+    elif sys.platform == "darwin":
+        candidates = [
+            shutil.which("codex") or "",
+            str(get_codex_home() / "packages" / "standalone" / "current" / "bin" / "codex"),
+            str(Path.home() / ".local" / "bin" / "codex"),
+            "/opt/homebrew/bin/codex",
+            "/usr/local/bin/codex",
+            str(Path.home() / "Applications" / "Codex.app" / "Contents" / "Resources" / "codex"),
+            "/Applications/Codex.app/Contents/Resources/codex",
+        ]
+    else:
+        candidates = [
+            str(Path.home() / ".local" / "bin" / "codex"),
+            shutil.which("codex") or "",
+            str(get_codex_home() / "packages" / "standalone" / "current" / "bin" / "codex"),
+            "/usr/local/bin/codex",
+            "/home/linuxbrew/.linuxbrew/bin/codex",
+            "/opt/codex-desktop/resources/codex",
+        ]
+    for path in candidates:
+        if _is_runnable(path):
             return path
     return None
 
@@ -398,7 +495,7 @@ def _find_db(pattern: str) -> Path | None:
 
 
 def _connect_ro(path: Path) -> sqlite3.Connection:
-    return sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5.0)
+    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=5.0)
 
 
 def _norm_path(path_str: str) -> str:
@@ -408,15 +505,39 @@ def _norm_path(path_str: str) -> str:
 def _is_desktop_running() -> tuple[bool, list[str]]:
     matches: list[str] = []
     try:
-        proc = subprocess.run(["ps", "-eo", "pid,cmd"], capture_output=True, text=True, timeout=5, check=False)
-        for line in proc.stdout.splitlines():
-            if "--type=" in line:
-                continue
-            if "/opt/codex-desktop/ChatGPT" in line or "--class=codex-desktop" in line:
-                matches.append(line.strip())
-            elif "/Applications/Codex.app/Contents/MacOS/" in line:
-                matches.append(line.strip())
-    except OSError:
+        if sys.platform == "win32":
+            proc = subprocess.run(
+                ["tasklist", "/FO", "CSV", "/NH"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=5,
+                check=False,
+                **_subprocess_kwargs(),
+            )
+            for line in proc.stdout.splitlines():
+                low = line.lower()
+                if '"codex.exe"' in low or '"chatgpt.exe"' in low:
+                    matches.append(line.strip())
+        else:
+            proc = subprocess.run(
+                ["ps", "-eo", "pid,args"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=5,
+                check=False,
+            )
+            for line in proc.stdout.splitlines():
+                if "--type=" in line:
+                    continue
+                if "/opt/codex-desktop/ChatGPT" in line or "--class=codex-desktop" in line:
+                    matches.append(line.strip())
+                elif "Codex.app/Contents/MacOS/" in line or "ChatGPT.app/Contents/MacOS/" in line:
+                    matches.append(line.strip())
+    except (OSError, subprocess.SubprocessError):
         pass
     return (len(matches) > 0, matches[:3])
 
@@ -512,17 +633,25 @@ def _decompress_zst_lines(zst_path: Path) -> list[str]:
     try:
         if zst_path.stat().st_size > MAX_ROLLOUT_ZST_BYTES:
             return []
-        p = subprocess.run(
-            ["zstd", "-dc", str(zst_path)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=15,
-            check=False,
-        )
-        return p.stdout.splitlines() if p.returncode == 0 else []
-    except (OSError, subprocess.SubprocessError):
+        zstd_bin = shutil.which("zstd")
+        if zstd_bin:
+            p = subprocess.run(
+                [zstd_bin, "-dc", str(zst_path)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=15,
+                check=False,
+                **_subprocess_kwargs(),
+            )
+            return p.stdout.splitlines() if p.returncode == 0 else []
+        try:
+            from compression import zstd as py_zstd  # type: ignore[import-not-found]
+            return py_zstd.decompress(zst_path.read_bytes()).decode("utf-8", errors="replace").splitlines()
+        except ImportError:
+            return []
+    except (OSError, subprocess.SubprocessError, ValueError):
         return []
 
 
@@ -706,11 +835,14 @@ class AppServerSession:
         if not exe:
             raise RuntimeError("Official `codex` CLI binary not found.")
         self.proc = subprocess.Popen(
-            [exe, "app-server", "--stdio"],
+            _codex_cmd(exe, "app-server", "--stdio"),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
+            **_subprocess_kwargs(),
         )
         init_params: dict[str, Any] = {
             "clientInfo": {"name": SERVER_INFO["name"], "version": SERVER_INFO["version"]},
@@ -878,9 +1010,18 @@ def tool_health(_args: dict[str, Any]) -> dict[str, Any]:
     codex_version = ""
     if codex_bin:
         try:
-            p = subprocess.run([codex_bin, "--version"], capture_output=True, text=True, timeout=5, check=False)
+            p = subprocess.run(
+                _codex_cmd(codex_bin, "--version"),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=5,
+                check=False,
+                **_subprocess_kwargs(),
+            )
             codex_version = (p.stdout or p.stderr).strip()
-        except OSError as exc:
+        except (OSError, subprocess.SubprocessError) as exc:
             codex_version = f"error: {exc}"
     desktop_running, desktop_procs = _is_desktop_running()
     state_db = _find_db("state_*.sqlite")
@@ -1386,10 +1527,19 @@ def tool_send_message(args: dict[str, Any]) -> dict[str, Any]:
     baseline_ended = baseline["turn_ended_count"]
     baseline_msg_count = len(baseline["messages"])
 
-    cmd = [codex_bin, "queue", "--thread", thread_id, "--message", effective_msg, "--resume"]
+    cmd = _codex_cmd(codex_bin, "queue", "--thread", thread_id, "--message", effective_msg, "--resume")
     if cwd and os.path.isdir(cwd):
         cmd.extend(["-C", cwd])
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=30,
+        check=False,
+        **_subprocess_kwargs(),
+    )
     combined = "\n".join(part for part in (proc.stdout.strip(), proc.stderr.strip()) if part)
     if proc.returncode != 0:
         raise RuntimeError(f"`codex queue` failed (exit {proc.returncode}): {combined}")
@@ -1690,6 +1840,10 @@ def _handle_request(req: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) > 1 and sys.argv[1] == "--doctor":
         print(json.dumps(tool_health({}), ensure_ascii=False, indent=2))
         return

@@ -28,7 +28,7 @@
 | 维度 | 支持情况 / 明确边界 |
 | :--- | :--- |
 | **运行依赖** | 服务端与安装器 **100% Python 3.10+ 标准库**（零 `pip install`、零虚拟环境、终端用户无需 Node.js）；仅修改 `ui-src/` 重新打包面板时才需要 Node.js。 |
-| **操作系统** | **Linux（已实测）** 与 **macOS** 完整支持；**Windows** 尚未做专项适配（进程检测与默认桌面端二进制路径为 POSIX 风格）。 |
+| **操作系统** | **Windows / macOS / Linux 全平台支持**：自动适配各平台 Codex CLI（含 Windows 独立版 / Microsoft Store 版 / 桌面端缓存与 `.cmd` shim、macOS `Codex.app`、Linux `/opt/codex-desktop`）与桌面端进程检测（Windows `tasklist` + `CREATE_NO_WINDOW` 无黑框、macOS/Linux `ps -eo pid,args`），并强制 UTF-8 stdio 防止中文乱码。 |
 | **控制范围** | 仅控制 **Codex 模式**（`source='vscode'` 桌面端会话与官方 `codex app-server`）；桌面端里独立的「ChatGPT Chat 网页聊天标签页」不走本地 `codex app-server`，不在控制范围内。 |
 | **桌面端依赖** | 查额度、建项目、列模型/Skills、读历史记录仅需已登录的 `codex` CLI 与 `~/.codex/`；**执行队列消息（`delivery="queue"`，保留 Browser Use / Computer Use）需要本机 Codex 桌面端正在运行**。 |
 | **大日志保护** | 读取单会话 rollout 日志时内置 `mtime+size` 缓存（最多 64 项）、纯文本超 50 MB 自动只读尾部、`.jsonl.zst` 超 100 MB 压缩体积自动跳过，避免超大截图日志触发 OOM。 |
@@ -67,14 +67,15 @@
 git clone https://github.com/Passtar44/codex-desktop-bridge.git
 cd codex-desktop-bridge
 
-# 1. 环境体检（检查 Python、panel.html、codex CLI 与桌面端状态）
+# Linux / macOS
 python3 install.py doctor --json
-
-# 2. 安装到 ~/.gemini/config/plugins/codex-desktop-bridge（可用 --target 自定义目录）
 python3 install.py install --json
-
-# 3. 真实 MCP stdio 握手 + 16 个工具 + UI 资源 + 桌面端健康验收
 python3 install.py verify --json
+
+# Windows (PowerShell)
+py -3 install.py doctor --json
+py -3 install.py install --json
+py -3 install.py verify --json
 
 # 卸载（仅删除插件目录，绝不触碰 ~/.codex/ 或项目代码）
 python3 install.py uninstall

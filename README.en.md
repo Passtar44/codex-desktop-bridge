@@ -28,7 +28,7 @@ Standard Antigravity × Codex wrappers only invoke headless `codex exec`:
 | Area | Guarantee / Scope Boundary |
 | :--- | :--- |
 | **Runtime Dependencies** | Server, updater, and installer use **100% Python 3.10+ stdlib** (no `pip install`, no venv, no Node.js required for end users). Node.js is only needed if you edit `ui-src/` and rebuild `plugin/ui/panel.html`. |
-| **OS Support** | **Linux (verified)** and **macOS** supported; **Windows** is not yet targeted (process checks and default Desktop binary paths are POSIX-oriented). |
+| **OS Support** | **Windows, macOS, and Linux**: auto-discovers platform Codex CLIs (Windows standalone / Microsoft Store / Desktop runtime & `.cmd` shims, macOS `Codex.app`, Linux `/opt/codex-desktop`), uses `tasklist` + `CREATE_NO_WINDOW` on Windows and POSIX `ps -eo pid,args` on macOS/Linux, with forced UTF-8 stdio and `file:///` SQLite URIs. |
 | **App Mode Scope** | Controls **Codex mode** (`source='vscode'` threads & official `codex app-server`) only. The separate web-based ChatGPT Chat tab inside the desktop app is not exposed by `codex app-server`. |
 | **Desktop App Requirement** | Quota checks, project/model/skill listing, and thread reading only require an authenticated `codex` CLI + `~/.codex/`; **executing queued messages (`delivery="queue"`, preserving Browser Use / Computer Use) requires Codex Desktop to be running**. |
 | **Large Rollout Safety** | Rollout parsing uses an `mtime+size` LRU cache (64 entries), tail-reads plain `.jsonl` files over 50 MB, and skips `.jsonl.zst` archives over 100 MB compressed to prevent OOM on screenshot-heavy sessions. |
@@ -45,14 +45,15 @@ Requirements: **Google Antigravity 2.x**, **Python 3.10+**, and authenticated of
 git clone https://github.com/Passtar44/codex-desktop-bridge.git
 cd codex-desktop-bridge
 
-# 1. Environment check
+# Linux / macOS
 python3 install.py doctor --json
-
-# 2. Install plugin to ~/.gemini/config/plugins/codex-desktop-bridge
 python3 install.py install --json
-
-# 3. Live MCP stdio handshake + 16 tools + UI resource + Desktop health verification
 python3 install.py verify --json
+
+# Windows (PowerShell)
+py -3 install.py doctor --json
+py -3 install.py install --json
+py -3 install.py verify --json
 
 # Uninstall (removes only the plugin folder; never touches ~/.codex/)
 python3 install.py uninstall

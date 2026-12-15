@@ -277,6 +277,46 @@ class TestCodexDesktopBridge(unittest.TestCase):
         self.assertEqual(parsed2["context_usage"]["warning_level"], "critical")
         self.assertEqual(parsed2["context_usage"]["compaction_count"], 1)
 
+    def test_cross_platform_windows_and_macos_discovery(self) -> None:
+        from unittest.mock import patch
+
+        base = Path(self.tmp.name)
+        win_local = base / "LocalAppData"
+        win_cli = win_local / "OpenAI" / "Codex" / "bin" / "0123456789abcdef" / "codex.exe"
+        win_cli.parent.mkdir(parents=True, exist_ok=True)
+        win_cli.write_bytes(b"MZ")
+        win_cmd = base / "npm" / "codex.cmd"
+        win_cmd.parent.mkdir(parents=True, exist_ok=True)
+        win_cmd.write_text("@echo off\n", encoding="ascii")
+
+        with patch.object(sys, "platform", "win32"), \
+                patch.dict(os.environ, {"LOCALAPPDATA": str(win_local), "APPDATA": "", "CODEX_BIN": ""}, clear=False), \
+                patch.object(server.shutil, "which", return_value=None), \
+                patch.object(server, "_windows_store_codex_bins", return_value=[]):
+            self.assertEqual(server._find_codex_bin(), str(win_cli))
+            self.assertEqual(server._codex_cmd(str(win_cli), "--version"), [str(win_cli), "--version"])
+            self.assertEqual(server._codex_cmd(str(win_cmd), "--version"), ["cmd", "/c", str(win_cmd), "--version"])
+            fake_tasklist = subprocess.CompletedProcess([], 0, '"Codex.exe","1234","Console","1","120,000 K"\n', "")
+            with patch.object(server.subprocess, "run", return_value=fake_tasklist):
+                running, procs = server._is_desktop_running()
+                self.assertTrue(running)
+                self.assertIn("Codex.exe", procs[0])
+
+        mac_app = base / "Applications" / "Codex.app" / "Contents" / "Resources" / "codex"
+        mac_app.parent.mkdir(parents=True, exist_ok=True)
+        mac_app.write_text("#!/bin/sh\n", encoding="ascii")
+        mac_app.chmod(0o755)
+        with patch.object(sys, "platform", "darwin"), \
+                patch.dict(os.environ, {"CODEX_BIN": ""}, clear=False), \
+                patch.object(Path, "home", return_value=base), \
+                patch.object(server.shutil, "which", return_value=None):
+            self.assertEqual(server._find_codex_bin(), str(mac_app))
+            fake_ps = subprocess.CompletedProcess([], 0, "  421 /Applications/Codex.app/Contents/MacOS/Codex\n", "")
+            with patch.object(server.subprocess, "run", return_value=fake_ps):
+                running, procs = server._is_desktop_running()
+                self.assertTrue(running)
+                self.assertIn("Codex.app", procs[0])
+
 
 if __name__ == "__main__":
     unittest.main()

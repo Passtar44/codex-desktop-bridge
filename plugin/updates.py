@@ -206,11 +206,27 @@ def _extract_verified_zip(archive: Path, dest: Path, expected_version: str) -> N
         raise ValueError("Extracted package manifest/version mismatch")
 
 
+def _subprocess_kwargs() -> dict[str, Any]:
+    if sys.platform == "win32":
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+    return {}
+
+
 def _probe_cli_version(binary: str | None) -> str:
     if not binary or not Path(binary).is_file():
         return ""
+    cmd = ["cmd", "/c", binary, "--version"] if (sys.platform == "win32" and Path(binary).suffix.lower() in (".cmd", ".bat")) else [binary, "--version"]
     try:
-        p = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=5, check=False)
+        p = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=5,
+            check=False,
+            **_subprocess_kwargs(),
+        )
         m = CLI_VERSION_RE.search(p.stdout or p.stderr or "")
         return m.group(1) if m else ""
     except (OSError, subprocess.SubprocessError):
@@ -247,12 +263,48 @@ class BridgeUpdater:
         }
 
     def _cli_status(self, *, manual: bool = False) -> dict[str, Any]:
-        standalone_bin = shutil.which("codex") or (
-            str(Path.home() / ".local" / "bin" / "codex")
-            if (Path.home() / ".local" / "bin" / "codex").is_file()
-            else None
-        )
-        desktop_bin = "/opt/codex-desktop/resources/codex" if Path("/opt/codex-desktop/resources/codex").is_file() else None
+        if sys.platform == "win32":
+            standalone_bin = shutil.which("codex.exe") or shutil.which("codex") or shutil.which("codex.cmd")
+            desktop_bin = None
+            local = os.environ.get("LOCALAPPDATA", "").strip()
+            if local:
+                root = Path(local) / "OpenAI" / "Codex" / "bin"
+                try:
+                    bins = [
+                        (f.stat().st_mtime_ns, str(f / "codex.exe"))
+                        for f in root.iterdir()
+                        if re.fullmatch(r"[0-9a-fA-F]{16}", f.name) and (f / "codex.exe").is_file()
+                    ]
+                    desktop_bin = sorted(bins, reverse=True)[0][1] if bins else None
+                except OSError:
+                    desktop_bin = None
+            upgrade_cmd = "npm install -g @openai/codex@latest"
+        elif sys.platform == "darwin":
+            standalone_bin = shutil.which("codex") or (
+                str(Path.home() / ".local" / "bin" / "codex")
+                if (Path.home() / ".local" / "bin" / "codex").is_file()
+                else None
+            )
+            desktop_bin = next(
+                (
+                    str(p)
+                    for p in (
+                        Path.home() / "Applications" / "Codex.app" / "Contents" / "Resources" / "codex",
+                        Path("/Applications/Codex.app/Contents/Resources/codex"),
+                    )
+                    if p.is_file()
+                ),
+                None,
+            )
+            upgrade_cmd = "npm install -g @openai/codex@latest"
+        else:
+            standalone_bin = shutil.which("codex") or (
+                str(Path.home() / ".local" / "bin" / "codex")
+                if (Path.home() / ".local" / "bin" / "codex").is_file()
+                else None
+            )
+            desktop_bin = "/opt/codex-desktop/resources/codex" if Path("/opt/codex-desktop/resources/codex").is_file() else None
+            upgrade_cmd = 'npm install -g --prefix "$HOME/.local" @openai/codex@latest'
         standalone_ver = _probe_cli_version(standalone_bin)
         desktop_ver = _probe_cli_version(desktop_bin)
         now = time.monotonic()
@@ -272,7 +324,7 @@ class BridgeUpdater:
             "desktop_version": desktop_ver or None,
             "latest_version": self._cli_latest or None,
             "update_available": outdated,
-            "upgrade_command": 'npm install -g --prefix "$HOME/.local" @openai/codex@latest',
+            "upgrade_command": upgrade_cmd,
         }
 
     def check(self, *, manual: bool = False) -> dict[str, Any]:

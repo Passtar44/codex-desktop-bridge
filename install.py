@@ -97,7 +97,15 @@ def cmd_verify(args: argparse.Namespace) -> int:
     srv = cfg["mcpServers"]["desktop"]
     cmd = [srv["command"]] + [a.replace("${PLUGIN_ROOT}", str(target)) for a in srv["args"]]
 
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    proc = subprocess.Popen(
+        cmd,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     assert proc.stdin and proc.stdout
 
     def rpc(rid: int | None, method: str, params: dict[str, Any] | None = None) -> dict[str, Any] | None:
