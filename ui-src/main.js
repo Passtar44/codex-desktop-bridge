@@ -56,13 +56,23 @@ const I18N = {
     goalPrompt: "输入 Goal 目标描述",
     save: "保存",
     checkUpdate: "检查更新",
+    checkingUpdate: "正在检查 GitHub 最新正式版...",
+    updateModalTitle: "插件与 CLI 更新",
+    currentVer: "当前版本",
+    latestVer: "最新正式版",
     updateAvail: (v) => `发现新版本 v${v}`,
+    updateTo: (v) => `更新到 v${v}`,
     updateNow: "一键更新",
-    updating: "更新中...",
-    reloadNeeded: (v) => `已安装 v${v}，请重载 MCP 或重启会话生效`,
-    upToDate: (v) => `当前已是最新版本 v${v}`,
+    updating: "正在下载并校验 SHA-256...",
+    reloadNeeded: (v) => `已安装 v${v}，请重载 MCP 生效`,
+    reloadGuide: "请在 Antigravity 左侧打开「Customizations → Installed → MCP Servers」，找到 codex-desktop-bridge_desktop，点击「⋮ → Restart」，然后重新打开面板。",
+    upToDate: (v) => `当前已是最新正式版 (v${v})`,
+    recheck: "重新检查",
+    later: "稍后再说",
+    close: "关闭",
     cliOutdated: (cur, lat) => `本机 Codex CLI v${cur} 可升级至 v${lat}`,
-    releaseNotes: "发布说明",
+    cliStatusTitle: "本机 Codex CLI",
+    releaseNotes: "查看发布说明",
     dismiss: "忽略",
   },
   en: {
@@ -116,12 +126,22 @@ const I18N = {
     goalPrompt: "Enter Goal objective",
     save: "Save",
     checkUpdate: "Check Updates",
+    checkingUpdate: "Checking GitHub Releases...",
+    updateModalTitle: "Plugin & CLI Updates",
+    currentVer: "Installed",
+    latestVer: "Latest Release",
     updateAvail: (v) => `New version v${v} available`,
+    updateTo: (v) => `Update to v${v}`,
     updateNow: "Update Now",
-    updating: "Updating...",
+    updating: "Downloading & verifying SHA-256...",
     reloadNeeded: (v) => `Installed v${v} — reload MCP to activate`,
-    upToDate: (v) => `Up to date (v${v})`,
+    reloadGuide: "Open Customizations → Installed → MCP Servers in Antigravity, find codex-desktop-bridge_desktop, click ⋮ → Restart, then reopen this panel.",
+    upToDate: (v) => `You're on the latest release (v${v})`,
+    recheck: "Check Again",
+    later: "Later",
+    close: "Close",
     cliOutdated: (cur, lat) => `Local Codex CLI v${cur} -> v${lat} available`,
+    cliStatusTitle: "Local Codex CLI",
     releaseNotes: "Release Notes",
     dismiss: "Dismiss",
   },
@@ -233,14 +253,16 @@ const state = {
   busy: false,
   polling: false,
   updateInfo: null,
+  checkingUpdate: false,
   updating: false,
   updateDismissed: false,
+  autoUpdatePrompted: false,
   toast: "",
   toastTimer: null,
   lastStreamSig: "",
 };
 
-const app = new App({ name: "Codex Desktop Bridge", version: "2.4.1" }, {});
+const app = new App({ name: "Codex Desktop Bridge", version: "2.4.2" }, {});
 
 function t(k) {
   return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
@@ -422,7 +444,10 @@ function buildSkeleton() {
     state.lang = state.lang === "zh" ? "en" : "zh";
     renderAll();
   });
-  document.getElementById("btn-update-check").addEventListener("click", () => checkForUpdates(true));
+  document.getElementById("btn-update-check").addEventListener("click", () => {
+    openModal("update");
+    checkForUpdates(true);
+  });
   document.getElementById("btn-refresh").addEventListener("click", () => refreshSnapshot(true));
   document.getElementById("btn-open-proj").addEventListener("click", () => openModal("openProject"));
   document.getElementById("btn-new-chat").addEventListener("click", () => openModal("newChat"));
@@ -772,9 +797,14 @@ function renderStream() {
 }
 
 function renderUpdateBanner() {
+  const btn = document.getElementById("btn-update-check");
+  const u = state.updateInfo;
+  if (btn) {
+    btn.classList.toggle("has-update", Boolean(u && (u.update_available || u.reload_required)));
+    btn.title = t("checkUpdate");
+  }
   const el = document.getElementById("update-ribbon");
   if (!el) return;
-  const u = state.updateInfo;
   if (!u || state.updateDismissed) {
     el.hidden = true;
     el.innerHTML = "";
@@ -791,9 +821,11 @@ function renderUpdateBanner() {
         </div>
       </div>
       <div class="update-ribbon-actions">
+        <button class="btn ghost" id="btn-upd-detail">${t("checkUpdate")}</button>
         <button class="btn ghost" id="btn-upd-dismiss">${t("dismiss")}</button>
       </div>
     `;
+    el.querySelector("#btn-upd-detail")?.addEventListener("click", () => openModal("update"));
     el.querySelector("#btn-upd-dismiss")?.addEventListener("click", () => {
       state.updateDismissed = true;
       renderUpdateBanner();
@@ -814,12 +846,11 @@ function renderUpdateBanner() {
         ${notes.length ? `<div class="update-ribbon-notes">${notes.map((n) => `• ${esc(n)}`).join(" &nbsp; ")}</div>` : ""}
       </div>
       <div class="update-ribbon-actions">
-        ${u.can_auto_install ? `<button class="btn clay" id="btn-upd-install" ${state.updating ? "disabled" : ""}>${state.updating ? t("updating") : t("updateNow")}</button>` : ""}
-        ${u.release_url ? `<a class="btn ghost" href="${esc(u.release_url)}" target="_blank" rel="noreferrer">${t("releaseNotes")}</a>` : ""}
+        <button class="btn clay" id="btn-upd-open">${t("updateTo")(u.available_version)}</button>
         <button class="btn ghost" id="btn-upd-dismiss">${t("dismiss")}</button>
       </div>
     `;
-    el.querySelector("#btn-upd-install")?.addEventListener("click", () => installPluginUpdate(u.available_version));
+    el.querySelector("#btn-upd-open")?.addEventListener("click", () => openModal("update"));
     el.querySelector("#btn-upd-dismiss")?.addEventListener("click", () => {
       state.updateDismissed = true;
       renderUpdateBanner();
@@ -854,29 +885,48 @@ function renderUpdateBanner() {
 
 async function checkForUpdates(manual = false) {
   if (isDemo) {
-    showToast("Demo mode: v2.3.0");
+    state.updateInfo = {
+      installed_version: "2.4.1",
+      latest_version: "2.4.2",
+      available_version: "2.4.2",
+      update_available: true,
+      can_auto_install: true,
+      reload_required: false,
+      release_url: "https://github.com/Passtar44/codex-desktop-bridge/releases/latest",
+      highlights: {
+        zh: ["新增居中弹窗式更新提示与一键校验升级", "修复额度进度条宽度按剩余百分比显示"],
+        en: ["Added centered update dialog with one-click verified upgrade", "Fixed quota bars to fill by remaining percentage"],
+      },
+      cli: { standalone_version: "0.177.4", desktop_version: "0.177.1", latest_version: "0.177.4", update_available: false },
+    };
+    renderUpdateBanner();
+    if (state.modal === "update") openModal("update");
     return;
   }
+  state.checkingUpdate = true;
+  if (state.modal === "update") openModal("update");
   try {
     const info = await callTool("codex_desktop_check_update", { manual });
     if (info) {
       state.updateInfo = info;
       if (manual) state.updateDismissed = false;
       renderUpdateBanner();
-      if (manual) {
-        if (info.reload_required) {
-          showToast(t("reloadNeeded")(info.installed_version));
-        } else if (info.update_available && info.available_version) {
-          showToast(t("updateAvail")(info.available_version));
-        } else if (info.check_error) {
-          showToast(info.check_error);
-        } else {
-          showToast(t("upToDate")(info.installed_version || "2.3.0"));
-        }
+      if (!manual && !state.autoUpdatePrompted && !state.modal && (info.update_available || info.reload_required)) {
+        state.autoUpdatePrompted = true;
+        openModal("update");
+      } else if (state.modal === "update") {
+        openModal("update");
       }
     }
   } catch (err) {
-    if (manual) showToast(err.message);
+    if (manual) {
+      state.updateInfo = { ...(state.updateInfo || {}), check_error: err.message };
+      if (state.modal === "update") openModal("update");
+      else showToast(err.message);
+    }
+  } finally {
+    state.checkingUpdate = false;
+    if (state.modal === "update") openModal("update");
   }
 }
 
@@ -884,12 +934,14 @@ async function installPluginUpdate(version) {
   if (state.updating || !version) return;
   state.updating = true;
   renderUpdateBanner();
+  if (state.modal === "update") openModal("update");
   try {
     const res = await callTool("codex_desktop_install_update", { version });
     if (res) {
-      state.updateInfo = res;
+      state.updateInfo = { ...(state.updateInfo || {}), ...res, update_available: false };
       state.updateDismissed = false;
       renderUpdateBanner();
+      if (state.modal === "update") openModal("update");
       showToast(t("reloadNeeded")(res.installed_version || version));
     }
   } catch (err) {
@@ -897,6 +949,7 @@ async function installPluginUpdate(version) {
   } finally {
     state.updating = false;
     renderUpdateBanner();
+    if (state.modal === "update") openModal("update");
   }
 }
 
@@ -947,6 +1000,69 @@ function openModal(kind) {
         await refreshSnapshot(true);
       } catch (err) { showToast(err.message); }
     });
+  } else if (kind === "update") {
+    const u = state.updateInfo || {};
+    const curVer = u.installed_version || "2.4.2";
+    const langKey = state.lang === "zh" ? "zh" : "en";
+    const notes = (u.highlights?.[langKey]?.length ? u.highlights[langKey] : u.highlights?.zh || u.highlights?.en || []);
+    const cli = u.cli || {};
+    const rowCls = u.reload_required ? "reload" : u.update_available ? "available" : "";
+    let statusHtml = "";
+    if (state.checkingUpdate && !u.latest_version && !u.reload_required) {
+      statusHtml = `<div class="upd-ver-row"><span>${esc(t("checkingUpdate"))}</span></div>`;
+    } else if (u.reload_required) {
+      statusHtml = `
+        <div class="upd-ver-row reload">
+          <span><strong>${esc(t("reloadNeeded")(curVer))}</strong></span>
+          <span class="update-badge">v${esc(curVer)}</span>
+        </div>
+        <p class="upd-guide">${esc(t("reloadGuide"))}</p>
+      `;
+    } else if (u.update_available && u.available_version) {
+      statusHtml = `
+        <div class="upd-ver-row available">
+          <span><strong>${esc(t("updateAvail")(u.available_version))}</strong></span>
+          <span>v${esc(curVer)} → <strong>v${esc(u.available_version)}</strong></span>
+        </div>
+        ${notes.length ? `<ul class="upd-list">${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      `;
+    } else if (u.check_error) {
+      statusHtml = `<div class="upd-ver-row"><span>${esc(u.check_error)}</span></div>`;
+    } else {
+      statusHtml = `
+        <div class="upd-ver-row">
+          <span>${esc(t("upToDate")(curVer))}</span>
+          <span class="update-badge" style="background:#10a37f">v${esc(curVer)}</span>
+        </div>
+      `;
+    }
+    const cliHtml = (cli.standalone_version || cli.desktop_version)
+      ? `
+        <div class="upd-cli-box">
+          <div><strong>${esc(t("cliStatusTitle"))}</strong>: ${cli.standalone_version ? `CLI v${esc(cli.standalone_version)}` : "--"}${cli.desktop_version ? ` · Desktop v${esc(cli.desktop_version)}` : ""}${cli.latest_version ? ` · npm v${esc(cli.latest_version)}` : ""}</div>
+          ${cli.update_available && cli.upgrade_command ? `<div>${esc(t("cliOutdated")(cli.standalone_version, cli.latest_version))}</div><code>${esc(cli.upgrade_command)}</code>` : ""}
+        </div>
+      `
+      : "";
+    const primaryBtn = u.update_available && u.available_version && u.can_auto_install && !u.reload_required
+      ? `<button class="btn clay" id="m-upd-install" ${state.updating ? "disabled" : ""}>${esc(state.updating ? t("updating") : t("updateTo")(u.available_version))}</button>`
+      : `<button class="btn clay" id="m-upd-recheck" ${state.checkingUpdate ? "disabled" : ""}>${esc(state.checkingUpdate ? t("checkingUpdate") : t("recheck"))}</button>`;
+    host.innerHTML = `
+      <div class="modal-backdrop" id="m-bg">
+        <div class="modal-card upd-modal-card">
+          <div class="modal-title">${esc(t("updateModalTitle"))}</div>
+          ${statusHtml}
+          ${cliHtml}
+          <div class="modal-foot">
+            ${u.release_url ? `<a class="btn ghost" href="${esc(u.release_url)}" target="_blank" rel="noreferrer">${esc(t("releaseNotes"))}</a>` : ""}
+            <button class="btn" id="m-cancel">${esc(u.update_available ? t("later") : t("close"))}</button>
+            ${primaryBtn}
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("m-upd-install")?.addEventListener("click", () => installPluginUpdate(u.available_version));
+    document.getElementById("m-upd-recheck")?.addEventListener("click", () => checkForUpdates(true));
   } else if (kind === "goal") {
     const cur = state.threadDetail?.goal?.objective || "";
     host.innerHTML = `
@@ -982,7 +1098,7 @@ function openModal(kind) {
             <div class="field"><label>${t("dirLabel")}</label><input id="m-cwd" value="${esc(defCwd)}" /></div>
             <div class="field"><label>${t("chatNameLabel")}</label><input id="m-name" /></div>
             <div class="field"><label>${t("modelLabel")}</label><select id="m-model">${mOpts}</select></div>
-            <div class="field"><label>${t("effortLabel")}</label><select id="m-effort"><option>low</option><option selected>medium</option><option>high</option><option>xhigh</option><option>max</option><option>ultra</option></select></div>
+            <div class="field"><label>${t("effortLabel")}</label><select id="m-effort"><option>low</option><option selected>medium</option><option>high</option><option>xhigh</option><option>max</option><option>ultra</option><option>persistent</option></select></div>
             <div class="field"><label>${t("modeLabel")}</label><select id="m-mode"><option value="default">Default</option><option value="plan">Plan</option></select></div>
             <div class="field"><label>${t("skillLabel")}</label><select id="m-skill">${sOpts}</select></div>
           </div>
