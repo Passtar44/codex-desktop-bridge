@@ -75,11 +75,11 @@ Once installed, the bundled global rule (`plugin/rules/AGENTS.md`) and `codex-de
 
 ---
 
-## MCP API Reference (16 Tools)
+## MCP API Reference (18 Tools)
 
 Exposed by MCP server `codex-desktop-bridge_desktop`.
 
-### Agent-Callable Tools (13)
+### Agent-Callable Tools (15)
 
 | Tool | Key Arguments | Behavior / Returns |
 | :--- | :--- | :--- |
@@ -95,6 +95,8 @@ Exposed by MCP server `codex-desktop-bridge_desktop`.
 | `codex_desktop_configure_thread` | `thread_id` *(required)*, `model?`, `effort?`, `mode?`, `service_tier?`, `name?` | Updates model, effort, Plan/Default mode, Fast tier, or title on an existing thread. |
 | `codex_desktop_set_goal` | `thread_id` *(required)*, `action` (`get`/`set`/`clear`), `objective?`, `status?`, `token_budget?` | Reads, sets, or clears native thread Goals. |
 | `codex_desktop_send_message` | `thread_id` *(required)*, `message` *(required)*, `delivery?` (`queue`/`app_server`), `model?`, `effort?`, `mode?`, `service_tier?`, `skills?`, `wait_seconds?` | Defaults to `delivery="queue"` via official `codex queue` for live Desktop execution (retaining Browser Use + Computer Use); optionally polls until turn completion or abort. |
+| `codex_desktop_export_thread` | `thread_id` *(required)*, `output_path?`, `max_turns?`, `max_chars_per_message?` | Exports thread metadata, Goal, live context usage, and full conversation transcript as Markdown (optionally writing to `output_path`). |
+| `codex_desktop_compact_thread` | `thread_id` *(required)*, `wait_seconds?` | Triggers official `thread/compact/start` manual context compaction on an idle desktop thread and returns before/after context usage. |
 | `codex_desktop_open_panel` | `limit?` | *(Opt-in)* Opens the MCP App control panel (`ui://codex-desktop/panel.html`) in the side pane or sidebar. |
 
 ### App-Only Panel Tools (`visibility: ["app"]`, 3)

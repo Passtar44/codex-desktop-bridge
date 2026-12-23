@@ -51,31 +51,54 @@ def cmd_install(args: argparse.Namespace) -> int:
     if not PLUGIN_SRC.is_dir():
         raise SystemExit(f"Plugin source directory not found: {PLUGIN_SRC}")
 
-    if target.exists():
-        shutil.rmtree(target)
-    shutil.copytree(PLUGIN_SRC, target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    pid = os.getpid()
+    staging = target.parent / f".{target.name}.staging-{pid}"
+    backup = target.parent / f".{target.name}.bak-{pid}"
+    if staging.exists():
+        shutil.rmtree(staging)
+    if backup.exists():
+        shutil.rmtree(backup)
 
-    server_py = target / "server.py"
+    moved_old = False
     try:
-        mode = server_py.stat().st_mode
-        server_py.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    except OSError:
-        pass
+        shutil.copytree(PLUGIN_SRC, staging)
+        server_py = staging / "server.py"
+        try:
+            mode = server_py.stat().st_mode
+            server_py.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        except OSError:
+            pass
 
-    mcp_config = {
-        "mcpServers": {
-            "desktop": {
-                "command": python_exe,
-                "args": ["${PLUGIN_ROOT}/server.py"],
+        mcp_config = {
+            "mcpServers": {
+                "desktop": {
+                    "command": python_exe,
+                    "args": ["${PLUGIN_ROOT}/server.py"],
+                }
             }
         }
-    }
-    (target / "mcp_config.json").write_text(
-        json.dumps(mcp_config, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+        (staging / "mcp_config.json").write_text(
+            json.dumps(mcp_config, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
-    manifest = json.loads((target / "plugin.json").read_text(encoding="utf-8"))
+        # Verify staged manifest is readable before swapping.
+        manifest = json.loads((staging / "plugin.json").read_text(encoding="utf-8"))
+        if target.exists():
+            target.rename(backup)
+            moved_old = True
+        staging.rename(target)
+    except Exception:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+        if moved_old and backup.exists() and not target.exists():
+            backup.rename(target)
+        raise
+    else:
+        if backup.exists():
+            shutil.rmtree(backup, ignore_errors=True)
+
     _emit(
         {
             "installed": str(target),

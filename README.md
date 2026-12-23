@@ -102,11 +102,11 @@ python3 install.py uninstall
 
 ---
 
-## MCP API 参考（16 个工具）
+## MCP API 参考（18 个工具）
 
 所有工具均通过 `codex-desktop-bridge_desktop` MCP Server 提供，返回结构化 JSON（`structuredContent` + 文本序列化）。
 
-### 1. Agent 可调用工具（13 个）
+### 1. Agent 可调用工具（15 个）
 
 | 工具名 | 关键参数 | 返回与行为说明 |
 | :--- | :--- | :--- |
@@ -122,6 +122,8 @@ python3 install.py uninstall
 | `codex_desktop_configure_thread` | `thread_id` *(必填)*, `model?`, `effort?`, `mode?`, `service_tier?`, `name?` | 动态更新已有对话的模型、思考强度、Plan/Default 模式、Fast 档位或标题。 |
 | `codex_desktop_set_goal` | `thread_id` *(必填)*, `action` (`get`/`set`/`clear`), `objective?`, `status?`, `token_budget?` | 原生读取、设置或清除对话 Goal。 |
 | `codex_desktop_send_message` | `thread_id` *(必填)*, `message` *(必填)*, `delivery?` (`queue`/`app_server`), `model?`, `effort?`, `mode?`, `service_tier?`, `skills?`, `wait_seconds?` | 默认 `delivery="queue"` 走官方 `codex queue` 唤醒桌面端窗口实时执行（保留 Browser Use + Computer Use）；`wait_seconds > 0` 时轮询至回合结束（含 `turn_aborted` 终止态）。 |
+| `codex_desktop_export_thread` | `thread_id` *(必填)*, `output_path?`, `max_turns?`, `max_chars_per_message?` | 将桌面端对话的元数据、Goal、上下文用量与完整对话记录导出为 Markdown（可选直接写入文件）。 |
+| `codex_desktop_compact_thread` | `thread_id` *(必填)*, `wait_seconds?` | 对空闲桌面端对话调用官方 `thread/compact/start` 手动压缩上下文，并返回压缩前后上下文占用对比。 |
 | `codex_desktop_open_panel` | `limit?` | *(按需调用)* 在右侧边栏或左侧全局打开 MCP App 交互面板（资源 URI：`ui://codex-desktop/panel.html`）。 |
 
 ### 2. 面板专用工具（App-only，`visibility: ["app"]`，3 个）

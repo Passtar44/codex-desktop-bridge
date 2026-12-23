@@ -74,6 +74,15 @@ const I18N = {
     cliStatusTitle: "本机 Codex CLI",
     releaseNotes: "查看发布说明",
     dismiss: "忽略",
+    copyId: "复制 Thread ID",
+    copiedId: "已复制 Thread ID",
+    exportMd: "导出 Markdown",
+    exportedMd: "已导出对话 Markdown",
+    compactTitle: "手动压缩上下文",
+    compactDesc: "Codex 将把当前对话较早的内容整理为摘要，降低上下文占用（可能消耗少量额度）。仅在会话空闲时可执行。",
+    compactBtn: "立即压缩",
+    compacting: "正在压缩上下文...",
+    compactedOk: "上下文压缩完成",
   },
   en: {
     brandSub: "Live Desktop Bridge",
@@ -144,6 +153,15 @@ const I18N = {
     cliStatusTitle: "Local Codex CLI",
     releaseNotes: "Release Notes",
     dismiss: "Dismiss",
+    copyId: "Copy Thread ID",
+    copiedId: "Thread ID copied",
+    exportMd: "Export Markdown",
+    exportedMd: "Exported Markdown transcript",
+    compactTitle: "Compact Context",
+    compactDesc: "Codex will summarize earlier turns in this desktop thread to free context window space (may use quota). Requires the thread to be idle.",
+    compactBtn: "Compact Now",
+    compacting: "Compacting context...",
+    compactedOk: "Context compacted",
   },
 };
 
@@ -156,6 +174,8 @@ const SVG = {
   menu: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
   refresh: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`,
   update: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>`,
+  copy: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  exportMd: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>`,
   sun: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
   moon: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>`,
   bolt: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
@@ -262,7 +282,7 @@ const state = {
   lastStreamSig: "",
 };
 
-const app = new App({ name: "Codex Desktop Bridge", version: "2.4.2" }, {});
+const app = new App({ name: "Codex Desktop Bridge", version: "2.5.0" }, {});
 
 function t(k) {
   return (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
@@ -391,6 +411,8 @@ function buildSkeleton() {
               <span>${SVG.bolt}Fast</span>
             </button>
             <span class="sync-pill"><span class="status-dot ok"></span><span id="lbl-sync"></span></span>
+            <button class="btn ghost icon-only" id="btn-copy-id" title="Copy Thread ID">${SVG.copy}</button>
+            <button class="btn ghost icon-only" id="btn-export-md" title="Export Markdown">${SVG.exportMd}</button>
             <button class="btn ghost icon-only" id="btn-theme" title="Theme"></button>
             <button class="btn ghost" id="btn-lang" style="font-size:11px;padding:3px 6px"></button>
             <button class="btn ghost icon-only" id="btn-update-check" title="Check Updates">${SVG.update}</button>
@@ -443,6 +465,35 @@ function buildSkeleton() {
   document.getElementById("btn-lang").addEventListener("click", () => {
     state.lang = state.lang === "zh" ? "en" : "zh";
     renderAll();
+  });
+  document.getElementById("btn-copy-id").addEventListener("click", async () => {
+    if (!state.selectedThreadId) return;
+    try {
+      await navigator.clipboard.writeText(state.selectedThreadId);
+      showToast(`${t("copiedId")}: ${state.selectedThreadId.slice(0, 8)}...`);
+    } catch {
+      showToast(state.selectedThreadId);
+    }
+  });
+  document.getElementById("btn-export-md").addEventListener("click", async () => {
+    if (!state.selectedThreadId) return;
+    try {
+      const res = await callTool("codex_desktop_export_thread", { thread_id: state.selectedThreadId });
+      if (res?.markdown) {
+        const blob = new Blob([res.markdown], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `codex-${state.selectedThreadId.slice(0, 8)}.md`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`${t("exportedMd")} (${res.message_count || 0})`);
+      }
+    } catch (err) {
+      showToast(err.message);
+    }
   });
   document.getElementById("btn-update-check").addEventListener("click", () => {
     openModal("update");
@@ -689,9 +740,10 @@ function renderHeaderAndGoal() {
   const stTxt = d.status === "running" ? t("active") : d.status === "queued" ? t("queued") : t("idle");
   const ctx = d.context_usage;
   const ctxBadge = ctx && typeof ctx.used_percent === "number"
-    ? `<span class="ctx-chip ${esc(ctx.warning_level || "ok")}" title="${esc(`${ctx.used_tokens.toLocaleString()} / ${ctx.context_window.toLocaleString()} tokens`)}">${state.lang === "zh" ? "上下文" : "Ctx"} ${esc(String(Math.round(ctx.used_percent)))}%</span>`
+    ? `<button type="button" class="ctx-chip ${esc(ctx.warning_level || "ok")}" id="btn-ctx-compact" style="cursor:pointer" title="${esc(`${ctx.used_tokens.toLocaleString()} / ${ctx.context_window.toLocaleString()} tokens — ${t("compactTitle")}`)}">${state.lang === "zh" ? "上下文" : "Ctx"} ${esc(String(Math.round(ctx.used_percent)))}%</button>`
     : "";
   titleEl.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis">${esc(d.title)}</span><span class="state-chip ${stCls}"><span class="status-dot ${stCls === "done" ? "ok" : stCls === "run" ? "run" : "warn"}"></span>${stTxt}</span>${ctxBadge}`;
+  titleEl.querySelector("#btn-ctx-compact")?.addEventListener("click", () => openModal("compact"));
   subEl.textContent = `${d.model || ""} · ${d.reasoning_effort || ""} · ${d.cwd || ""}`;
 
   const obj = d.goal?.objective || "";
@@ -1063,6 +1115,40 @@ function openModal(kind) {
     `;
     document.getElementById("m-upd-install")?.addEventListener("click", () => installPluginUpdate(u.available_version));
     document.getElementById("m-upd-recheck")?.addEventListener("click", () => checkForUpdates(true));
+  } else if (kind === "compact") {
+    const ctx = state.threadDetail?.context_usage;
+    const ctxText = ctx
+      ? `${ctx.used_percent}% (${ctx.used_tokens.toLocaleString()} / ${ctx.context_window.toLocaleString()} tokens)`
+      : "--";
+    host.innerHTML = `
+      <div class="modal-backdrop" id="m-bg">
+        <div class="modal-card upd-modal-card">
+          <div class="modal-title">${esc(t("compactTitle"))}</div>
+          <div class="upd-ver-row"><span>${state.lang === "zh" ? "当前上下文" : "Current Context"}</span><strong>${esc(ctxText)}</strong></div>
+          <p class="upd-guide">${esc(t("compactDesc"))}</p>
+          <div class="modal-foot">
+            <button class="btn" id="m-cancel">${esc(t("cancel"))}</button>
+            <button class="btn clay" id="m-compact-ok">${esc(t("compactBtn"))}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("m-compact-ok")?.addEventListener("click", async (ev) => {
+      if (!state.selectedThreadId) return;
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      btn.textContent = t("compacting");
+      try {
+        await callTool("codex_desktop_compact_thread", { thread_id: state.selectedThreadId, wait_seconds: 90 });
+        openModal("");
+        showToast(t("compactedOk"));
+        await selectThread(state.selectedThreadId);
+      } catch (err) {
+        showToast(err.message);
+        btn.disabled = false;
+        btn.textContent = t("compactBtn");
+      }
+    });
   } else if (kind === "goal") {
     const cur = state.threadDetail?.goal?.objective || "";
     host.innerHTML = `

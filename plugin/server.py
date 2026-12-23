@@ -22,7 +22,7 @@ import sys
 import time
 from typing import Any
 
-SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.4.2"}
+SERVER_INFO = {"name": "codex-desktop-bridge", "version": "2.5.0"}
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 PANEL_URI = "ui://codex-desktop/panel.html"
 MIME_MCP_APP = "text/html;profile=mcp-app"
@@ -353,6 +353,42 @@ TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
+    },
+    {
+        "name": "codex_desktop_export_thread",
+        "description": (
+            "Export a Codex Desktop thread's metadata, Goal, live context usage, and conversation history "
+            "as clean Markdown. Optionally saves directly to `output_path`."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "thread_id": {"type": "string", "minLength": 8},
+                "output_path": {"type": "string", "description": "Optional absolute file path to write the exported Markdown."},
+                "max_turns": {"type": "integer", "minimum": 1, "maximum": 500, "default": 200},
+                "max_chars_per_message": {"type": "integer", "minimum": 500, "maximum": 50000, "default": 24000},
+            },
+            "required": ["thread_id"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+    },
+    {
+        "name": "codex_desktop_compact_thread",
+        "description": (
+            "Trigger official Codex manual context compaction (`thread/compact/start`) on an idle "
+            "Codex Desktop thread to reduce context window usage."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "thread_id": {"type": "string", "minLength": 8},
+                "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 180, "default": 90},
+            },
+            "required": ["thread_id"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
     },
 ]
 
@@ -937,6 +973,33 @@ class AppServerSession:
                     "reply": last_item_text or "".join(assistant_chunks).strip(),
                 }
         raise TimeoutError(f"Timed out waiting for turn/completed after {timeout}s")
+
+    def wait_compaction_complete(self, *, timeout: float = 90.0) -> dict[str, Any]:
+        assert self.proc and self.proc.stdout
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            line = self.proc.stdout.readline()
+            if not line:
+                break
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            method = msg.get("method")
+            params = msg.get("params") or {}
+            if method == "thread/compacted":
+                return {"status": "compacted"}
+            if method == "item/completed":
+                item = params.get("item") or {}
+                if isinstance(item, dict) and item.get("type") == "contextCompaction":
+                    return {"status": "compacted"}
+            elif method == "turn/completed":
+                turn = params.get("turn") or {}
+                return {"status": turn.get("status", "compacted"), "error": turn.get("error")}
+        return {"status": "timeout"}
 
 
 def _resolve_skills(app: AppServerSession, skill_names: list[str], cwd: str | None) -> tuple[list[dict[str, Any]], list[str]]:
@@ -1721,6 +1784,93 @@ def tool_install_update(args: dict[str, Any]) -> dict[str, Any]:
     return _load_updates_module().updater.install(str(args.get("version") or "").strip())
 
 
+def tool_export_thread(args: dict[str, Any]) -> dict[str, Any]:
+    thread_id = str(args.get("thread_id") or "").strip()
+    if not thread_id:
+        raise ValueError("thread_id is required")
+    max_turns = max(1, min(500, int(args.get("max_turns") or 200)))
+    max_chars = max(500, min(50000, int(args.get("max_chars_per_message") or 24000)))
+    output_path_raw = str(args.get("output_path") or "").strip()
+
+    row = _get_thread_row(thread_id)
+    if not row:
+        raise ValueError(f"Thread not found in state DB: {thread_id}")
+    parsed = _parse_rollout_path(str(row.get("rollout_path") or ""), max_chars=max_chars)
+    title = row.get("name") or (str(row.get("title") or "").splitlines()[0][:140] if row.get("title") else "(untitled)")
+    goal = _get_goal_from_db(thread_id)
+    ctx = parsed.get("context_usage")
+    msgs = parsed["messages"][-(max_turns * 2):]
+
+    md_lines = [
+        f"# {title}",
+        "",
+        f"- **Thread ID**: `{thread_id}`",
+        f"- **Model**: `{row.get('model') or ''}` ({row.get('reasoning_effort') or ''})",
+        f"- **Directory**: `{row.get('cwd') or ''}`",
+        f"- **Updated**: `{_fmt_ts(row.get('updated_at'))}`",
+    ]
+    if ctx:
+        md_lines.append(
+            f"- **Context Usage**: `{ctx['used_percent']}%` ({ctx['used_tokens']:,} / {ctx['context_window']:,} tokens, compactions: {ctx['compaction_count']})"
+        )
+    if goal and goal.get("objective"):
+        md_lines.append(f"- **Goal**: {goal.get('objective')}")
+    md_lines.extend(["", "---", ""])
+    for idx, m in enumerate(msgs, 1):
+        role_label = "User" if m["role"] == "user" else "Assistant"
+        md_lines.extend([f"## {idx}. {role_label}", "", m["text"], ""])
+    markdown = "\n".join(md_lines).rstrip() + "\n"
+
+    saved_to: str | None = None
+    if output_path_raw:
+        out_path = Path(output_path_raw).expanduser().resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(markdown, encoding="utf-8")
+        saved_to = str(out_path)
+
+    return {
+        "thread_id": thread_id,
+        "title": title,
+        "message_count": len(msgs),
+        "output_path": saved_to,
+        "markdown": markdown,
+    }
+
+
+def tool_compact_thread(args: dict[str, Any]) -> dict[str, Any]:
+    thread_id = str(args.get("thread_id") or "").strip()
+    if not thread_id:
+        raise ValueError("thread_id is required")
+    wait_seconds = max(0, min(180, int(args.get("wait_seconds") if args.get("wait_seconds") is not None else 90)))
+
+    row = _get_thread_row(thread_id)
+    if not row:
+        raise ValueError(f"Thread not found: {thread_id}")
+    if row.get("source") != "vscode":
+        raise ValueError(f"Thread {thread_id} has source={row.get('source')!r}, not a Codex Desktop ('vscode') thread.")
+
+    queued_count = _queued_counts_by_thread().get(thread_id, 0)
+    before = _parse_rollout_path(str(row.get("rollout_path") or ""))
+    if queued_count > 0 or before["in_turn"]:
+        raise RuntimeError("Thread is currently running or queued; wait until idle before compacting.")
+
+    with AppServerSession(experimental=True) as app:
+        app.request("thread/resume", {"threadId": thread_id}, timeout=20.0)
+        app.request("thread/compact/start", {"threadId": thread_id}, timeout=25.0)
+        outcome = app.wait_compaction_complete(timeout=float(wait_seconds)) if wait_seconds > 0 else {"status": "started"}
+
+    _ROLLOUT_PARSE_CACHE.clear()
+    cur_row = _get_thread_row(thread_id) or row
+    after = _parse_rollout_path(str(cur_row.get("rollout_path") or ""))
+    return {
+        "thread_id": thread_id,
+        "status": outcome.get("status", "compacted"),
+        "error": outcome.get("error"),
+        "context_usage_before": before.get("context_usage"),
+        "context_usage_after": after.get("context_usage"),
+    }
+
+
 HANDLERS = {
     "codex_desktop_open_panel": tool_open_panel,
     "codex_desktop_app_snapshot": tool_app_snapshot,
@@ -1738,6 +1888,8 @@ HANDLERS = {
     "codex_desktop_set_goal": tool_set_goal,
     "codex_desktop_send_message": tool_send_message,
     "codex_desktop_read_thread": tool_read_thread,
+    "codex_desktop_export_thread": tool_export_thread,
+    "codex_desktop_compact_thread": tool_compact_thread,
 }
 
 

@@ -317,6 +317,23 @@ class TestCodexDesktopBridge(unittest.TestCase):
                 self.assertTrue(running)
                 self.assertIn("Codex.app", procs[0])
 
+    def test_export_thread_and_compact_busy_guard(self) -> None:
+        out_md = Path(self.tmp.name) / "exported.md"
+        res = server.tool_export_thread({"thread_id": "thread-1", "output_path": str(out_md)})
+        self.assertEqual(res["thread_id"], "thread-1")
+        self.assertEqual(res["message_count"], 2)
+        self.assertEqual(res["output_path"], str(out_md.resolve()))
+        text = out_md.read_text(encoding="utf-8")
+        self.assertIn("# Test Chat", text)
+        self.assertIn("hello from codex desktop", text)
+
+        # Compact must reject while thread is actively in_turn.
+        with self.rollout.open("a", encoding="utf-8") as f:
+            f.write("\n" + json.dumps({"type": "event_msg", "payload": {"type": "task_started"}}) + "\n")
+        server._ROLLOUT_PARSE_CACHE.clear()
+        with self.assertRaisesRegex(RuntimeError, "currently running"):
+            server.tool_compact_thread({"thread_id": "thread-1"})
+
 
 if __name__ == "__main__":
     unittest.main()
